@@ -215,6 +215,7 @@ function viewTraining() {
     <section class="today-plan"><div><p class="muted">Schema ${day === dayKey(Date.now()) ? 'van vandaag' : `op ${WEEKDAYS[weekday]}`}</p>
       <h2>${routine ? esc(routine.name) : 'Rustdag'}${routine !== original ? ` <s aria-label="in plaats van ${original ? esc(original.name) : 'rustdag'}">${original ? esc(original.name) : 'Rustdag'}</s>` : ''}</h2></div>
       <button class="round" data-act="swap" aria-label="Eenmalig ander schema kiezen">${icon('swap')}</button></section>
+    ${openSwaps(day).includes(day) ? `<button class="small unswap" data-act="reset-swaps">${icon('reset')}Ruil terugzetten</button>` : ''}
     ${total || extra.length ? `<div class="status"><p>${db.doneDays.includes(day) ? '<b>Training klaar</b>' : total ? `<b>${ready} van ${total}</b> gedaan` : ''}</p>
       <div>${ready || extra.length ? `<button class="round" data-act="reset-day" aria-label="Alle vinkjes van deze dag weghalen">${icon('reset')}</button>` : ''}
       ${rest ? `<button class="small" data-act="rest">${icon('clock')}Rust ${rest} s</button>` : ''}</div></div>` : ''}
@@ -851,17 +852,26 @@ function routineDialog(r) {
 }
 
 // Eenmalig een ander schema op de open dag; de vaste week verandert niet.
+const dialogHead = (title, act, label) => `<div class="split"><h2>${title}</h2><button type="button" class="round" data-act="${act}" aria-label="${label}">${icon('close')}</button></div>`;
+
 function swapDialog() {
   const now = routineOn(day);
   const original = plannedOn(day);
   const option = (r) => `<li><button type="button" class="row" data-act="swap-to" data-id="${r ? esc(r.id) : ''}" aria-pressed="${r === now}">
     <span class="grow"><b>${r ? esc(r.name) : 'Rustdag'}</b><span class="muted">${r === original ? 'Je vaste schema op deze dag'
       : r ? r.items.map((i) => esc(machineById(i.machineId).name)).join(', ') || 'Nog leeg' : 'Niet trainen'}</span></span>${checkMark(r === now)}</button></li>`;
-  openDialog(`<h2>Eenmalig ruilen</h2><p class="muted">Geldt alleen voor ${dayDate(day).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}. Volgende week staat je vaste schema er weer.</p>
-    <ul class="list top">${[...db.routines, undefined].map(option).join('')}</ul>`, () => {});
+  openDialog(`${dialogHead('Eenmalig ruilen', 'close', 'Annuleren')}<p class="muted">Geldt alleen voor ${dayDate(day).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}. Volgende week staat je vaste schema er weer.</p>
+    <ul class="list top">${[...db.routines, undefined].map(option).join('')}</ul>
+    ${openSwaps(day).length ? `<button type="button" class="btn top" data-act="reset-swaps">Ruil terugzetten</button>` : ''}`, () => {});
 }
 
 const weekOf = (key) => Array.from({ length: 7 }, (_, i) => dayKey(addDays(monday(dayDate(key)), i)));
+
+// Dagen in deze week met een ruil die nog terug kan: vandaag of later, en nog niet afgerond.
+const openSwaps = (key) => weekOf(key).filter((k) => k in db.swaps && k >= dayKey(Date.now()) && !db.doneDays.includes(k));
+
+// Hoe het was voor de ruil, zodat je in de vervolgvraag alles nog kunt annuleren.
+let beforeSwap = null;
 
 // Staat dit schema deze week minder vaak op de planning dan in de vaste week (-1), of juist vaker (1)?
 function balance(routine, key) {
@@ -900,12 +910,13 @@ function swapTo(key, id, message) {
 function moveDialog(routine, from) {
   const days = weekOf(from).filter((k) => k !== from && k >= dayKey(Date.now()) && !db.doneDays.includes(k) && routineOn(k) !== routine);
   if (!days.length) { toast(`Deze week is er geen dag meer over voor ${routine.name}`); return; }
-  openDialog(`<h2>Wanneer doe je ${esc(routine.name)}?</h2><p class="muted">Kies een dag in deze week. Je vaste week verandert niet.</p>
+  openDialog(`${dialogHead(`Wanneer doe je ${esc(routine.name)}?`, 'undo-swap', 'Ruil annuleren')}<p class="muted">Kies een dag in deze week. Je vaste week verandert niet.</p>
     <ul class="list top">${days.map((k) => {
       const current = routineOn(k);
       return `<li><button type="button" class="row" data-act="move-to" data-key="${k}" data-id="${esc(routine.id)}">
         <span class="grow"><b class="cap">${k === dayKey(Date.now()) ? 'vandaag' : WEEKDAYS[weekOf(k).indexOf(k)]}</b><span class="muted">${current ? `Nu ${esc(current.name)}` : 'Rustdag'}</span></span>${icon('next')}</button></li>`;
-    }).join('')}</ul>`, () => {}, 'Deze week niet');
+    }).join('')}</ul>
+    <button type="button" class="btn top" data-act="undo-swap">Ruil annuleren</button>`, () => {}, 'Deze week niet');
 }
 
 function saveWeight(kg) {
@@ -990,7 +1001,22 @@ const actions = {
   toggle: ({ id }) => toggle(id),
   day: ({ key }) => { day = key; render(); },
   swap: swapDialog,
-  'swap-to': ({ id }) => swapTo(day, id),
+  'swap-to': ({ id }) => {
+    beforeSwap = { swaps: { ...db.swaps }, doneDays: [...db.doneDays] };
+    swapTo(day, id);
+  },
+  'undo-swap': () => {
+    if (beforeSwap) Object.assign(db, beforeSwap);
+    beforeSwap = null;
+    done('Ruil geannuleerd');
+  },
+  'reset-swaps': async () => {
+    const days = openSwaps(day);
+    const back = days.map((k) => `${WEEKDAYS[weekOf(k).indexOf(k)]} ${plannedOn(k)?.name || 'Rustdag'}`).join(', ');
+    if (!(await ask('Ruil terugzetten?', `Je vaste schema komt terug: ${back}.`, 'Terugzetten'))) return;
+    days.forEach((k) => { delete db.swaps[k]; syncDay(k); });
+    done('Je vaste schema staat er weer');
+  },
   'move-to': ({ key, id }) => swapTo(key, id, `${routineById(id).name} staat nu ${key === dayKey(Date.now()) ? 'vandaag' : `op ${WEEKDAYS[weekOf(key).indexOf(key)]}`}`),
   'reset-day': async () => {
     const key = day;

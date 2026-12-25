@@ -87,7 +87,8 @@ a { color: inherit; }
 .small { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--card); font-weight: 600; font-size: 15px; white-space: nowrap; }
 .small .icon { width: 20px; height: 20px; }
 .round { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--card); display: grid; place-items: center; }
-.card .round { background: var(--key); }
+.card .round, dialog .round { background: var(--key); }
+.unswap { margin-top: 10px; }
 .round:disabled { opacity: .35; }
 
 input, select { width: 100%; min-height: 50px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
