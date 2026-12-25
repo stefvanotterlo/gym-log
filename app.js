@@ -65,12 +65,7 @@ function summary(sets) {
 }
 const matchesPlan = (m, sets) => sets.length === m.sets && sets.every((s) => s.kg === m.kg && s.reps === m.reps);
 
-function themeSwitch() {
-  const now = document.documentElement.dataset.theme;
-  return `<div class="bw" role="group" aria-label="Thema">${[['light', 'Licht'], ['dark', 'Donker']].map(([v, label]) =>
-    `<button data-act="setting" data-k="theme" data-v="${v}" aria-pressed="${v === now}">${label}</button>`).join('')}</div>`;
-}
-const head = (title, right = '') => `<header class="head"><h1>${title}</h1><div>${right}${themeSwitch()}</div></header>`;
+const head = (title) => `<header class="head"><h1>${title}</h1></header>`;
 const subhead = (right = '') => `<header class="bar"><button class="round" data-act="back" aria-label="Terug">${icon('back')}</button>${right}</header>`;
 const tile = (value, label) => `<div class="tile"><b>${value}</b><span>${label}</span></div>`;
 
@@ -1271,6 +1266,11 @@ app.addEventListener('change', (e) => {
   window.scrollTo(0, scroll);
 });
 app.addEventListener('submit', (e) => { e.preventDefault(); document.activeElement.blur(); });
+
+// Een iPhone selecteert vanzelf een knop als er een venster opent. Toon de rand daarom alleen bij Tab of pijltjes.
+const showKeys = (on) => document.documentElement.classList.toggle('keys', on);
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) showKeys(true); }, true);
+document.addEventListener('pointerdown', () => showKeys(false), true);
 
 // Tik op een getal selecteert het, zodat je er direct overheen typt.
 document.addEventListener('focusin', (e) => {

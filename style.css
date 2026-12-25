@@ -62,7 +62,6 @@ p { margin: 0; }
 
 .head, .bar, .split, .status { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .head { margin-bottom: 16px; min-height: 48px; }
-.head > div { display: flex; align-items: center; gap: 8px; }
 .bar { margin: 0 0 10px -4px; min-height: 48px; }
 .title { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .title > div { min-width: 0; }
@@ -70,7 +69,9 @@ p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+/* Knoppen krijgen alleen een rand bij bediening met een toetsenbord (.keys, zie app.js); tekstvelden altijd. */
+:focus-visible { outline: 0; }
+.keys :focus-visible, input:not([type="radio"], [type="checkbox"]):focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 
 .btn {
   display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; padding: 10px 16px;
@@ -95,11 +96,9 @@ input, select { width: 100%; min-height: 50px; padding: 10px 14px; background: v
 .card h2 + .segmented, .card p + h2 { margin-top: 12px; }
 .card h2 + .muted { margin-top: 4px; }
 
-/* Licht/donker-knop en andere keuzes */
-.bw, .segmented { display: flex; background: var(--key); border-radius: 22px; padding: 3px; }
-.bw button { min-height: 38px; padding: 0 13px; border-radius: 19px; font-weight: 600; font-size: 15px; }
-.bw [aria-pressed="true"], .segmented [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.segmented { border-radius: 14px; }
+/* Keuzeknoppen */
+.segmented { display: flex; background: var(--key); border-radius: 14px; padding: 3px; }
+.segmented [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .segmented button { flex: 1; min-height: 42px; border-radius: 11px; font-weight: 600; font-size: 15px; }
 .segmented + .muted { margin-top: 8px; }
 .today-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
@@ -158,7 +157,7 @@ input.top { margin-top: 14px; }
 .cover { text-align: left; align-self: stretch; }
 .cover::after { content: ""; position: absolute; inset: 0; }
 .cover:focus-visible { outline: 0; }
-.cover:focus-visible::after { outline: 3px solid var(--green); outline-offset: -3px; border-radius: 16px; }
+.keys .cover:focus-visible::after { outline: 3px solid var(--green); outline-offset: -3px; border-radius: 16px; }
 .pencil { position: relative; z-index: 1; width: 44px; height: 52px; flex: none; display: grid; place-items: center; color: var(--muted); }
 .pencil .icon { width: 20px; height: 20px; }
 
@@ -242,7 +241,7 @@ dialog .sex label { flex: 1; margin: 0; }
 .sex input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: 0; opacity: 0; }
 .sex span { display: grid; place-items: center; min-height: 46px; border-radius: 11px; cursor: pointer; }
 .sex input:checked + span { background: var(--accent); color: var(--on-accent); }
-.sex input:focus-visible + span { outline: 3px solid var(--green); outline-offset: 2px; }
+.keys .sex input:focus-visible + span { outline: 3px solid var(--green); outline-offset: 2px; }
 .facts { margin: 12px 0 0; }
 .facts div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .facts dd { margin: 0; font-weight: 600; text-align: right; }
