@@ -39,7 +39,25 @@ const ART = {
   'Abdominal Crunch': { f: 'M15 18V8H40M10 58H56M24 48V58', p: 'M14 18V46H34', b: 'M34 25L25 40H42V56M34 26L45 21', h: [38, 15], w: 'M42 13L49 27' },
   'Torso Rotation': { f: 'M10 58H54', p: 'M23 48H41', b: `${FRONT}M32 26L20 32M32 26L44 32`, h: [32, 14], w: 'M12 34C16 44 26 45 26 45M52 34C48 44 38 45 38 45' },
   'Cable Crunch': { f: `${TOWER}M38 25L48 6H52`, b: 'M34 29L19 40L26 55H10M34 30L38 23', h: [42, 34], w: PLATES },
-};
+  'Romanian Deadlift': { f: 'M8 58H56', b: 'M42 24L22 30L27 43L24 56M40 25L39 42', h: [49, 20], w: 'M32 43H46', d: [[39, 43, 7]] },
+  'Bulgarian Split Squat': { f: 'M8 58H58M10 46V58', p: 'M6 44H18', b: 'M34 21V38L45 43V56M34 38L25 48L12 40M34 24L36 38', h: [34, 11], d: [[36, 41, 4]] },
+  'Glute Kickback': { f: `${TOWER}M52 54L18 46`, b: 'M36 22L30 38L32 56M30 38L15 46M36 24L48 26', h: [39, 12], w: PLATES },
+  'Seated Calf Raise': { f: 'M8 58H56M14 45V58M50 30V58', p: 'M8 43H26M32 34H44', b: 'M20 21V38H39L38 53', h: [20, 12], w: 'M34 57H46', d: [[50, 28, 6]] },
+  'Tibialis Raise': { f: 'M12 6V58M12 58H56', b: 'M20 20L24 38L32 55L42 48M20 23L25 34', h: [21, 11] },
+  'Decline Chest Press': { f: 'M50 32L57 16V58M10 58H60M24 48V58', p: SEAT, b: `${SIT}M24 25L45 34`, h: [24, 12], w: 'M50 27L44 41' },
+  'Low To High Cable Fly': { f: 'M6 6V58M58 6V58M6 58H58M6 54L25 24M58 54L39 24', b: 'M32 24V40M32 40L26 57M32 40L38 57M32 27L22 32L27 21M32 27L42 32L37 21', h: [32, 11] },
+  'Chest Supported Row': { f: 'M14 58H56M34 44V58', p: 'M24 48L42 26', b: 'M41 21L23 41L13 56M38 24L33 38L44 42', h: [47, 15], w: 'M38 42H50', d: [[44, 47, 4]] },
+  'Close Grip Pulldown': { f: 'M32 2V10M10 58H54', p: 'M22 50H42', b: 'M32 27V44M32 44L22 48V57M32 44L42 48V57M32 28L22 24L29 12M32 28L42 24L35 12', h: [32, 20], w: 'M26 10H38' },
+  'Straight Arm Pulldown': { f: `${TOWER}M43 30L46 6H52`, b: 'M30 22L25 39L24 56M25 39L31 56M30 24L44 33', h: [33, 12], w: `${PLATES}M42 27L47 38` },
+  Shrug: { f: 'M8 58H56', b: 'M32 23V40M32 40L26 57M32 40L38 57M32 23L21 24L19 42M32 23L43 24L45 42', h: [32, 12], d: [[18, 45, 5], [46, 45, 5]] },
+  'Cable Front Raise': { f: `${TOWER}M52 54L8 52L14 26`, b: 'M32 21V38L30 56M32 38L37 56M32 24L15 23', h: [32, 11], w: `${PLATES}M13 18V29` },
+  'Hammer Curl': { f: 'M8 58H56', b: `${STAND}M28 24L29 37L42 28`, h: [28, 11], w: 'M42 21V35', d: [[42, 20, 3], [42, 36, 3]] },
+  'Incline Dumbbell Curl': { f: 'M10 58H56M26 48V58', p: 'M10 20L23 46H36', b: 'M19 24L28 40L43 41V56M20 26L24 44L36 34', h: [15, 14], w: 'M32 29L41 38' },
+  'Overhead Triceps Extension': { f: 'M10 58H56', b: `${STAND}M28 23L34 9L20 7`, h: [25, 14], d: [[16, 7, 5]] },
+  'Wrist Curl': { f: 'M8 58H58M46 42V58', p: 'M10 46H24M36 40H52', b: 'M18 21V40H31V56M18 24L28 35H50L55 29', h: [18, 12], d: [[56, 25, 4]] },
+  'Reverse Wrist Curl': { f: 'M8 58H58M46 42V58', p: 'M10 46H24M36 40H52', b: 'M18 21V40H31V56M18 24L28 35H50L56 40', h: [18, 12], d: [[57, 45, 4]] },
+  'Hanging Leg Raise': { f: 'M10 6H54M12 6V58M52 6V58', b: 'M28 25V42L43 38L46 50M28 26L30 7', h: [24, 18] },
+  'Cable Woodchopper': { f: `${TOWER}M40 24L50 6H52`, b: 'M28 21V39L20 56M28 39L36 56M28 25L40 26', h: [28, 11], w: `${PLATES}M38 21L42 31` },};
 const OTHER = { f: 'M18 6V58M46 6V58M18 6H46M12 58H52M32 6V28', w: 'M25 32H39M25 40H39M25 48H39M25 55H39' };
 
 export function art(name) {

@@ -282,6 +282,28 @@ dialog .sex label { flex: 1; margin: 0; }
 .dash b { margin-top: 16px; font-size: 19px; }
 .dash small { margin-top: 2px; font-size: 14px; color: var(--muted); }
 
+.dash a:last-child:nth-child(odd) { grid-column: span 2; min-height: 0; }
+.mini { display: grid; grid-template-columns: 1fr 1fr; }
+.mini .body { height: 212px; margin: 0 auto; }
+.mini .part { cursor: inherit; }
+.mini + b { margin-top: 10px; }
+.mini ~ b, .mini ~ small { text-align: center; }
+
+/* Spieren */
+.body { display: block; height: min(56vh, 460px); max-width: 100%; margin: 14px auto; }
+.body path { stroke: var(--bg); stroke-width: 1.2; stroke-linejoin: round; }
+.body .skin { fill: var(--key); stroke: var(--frame); }
+.body .hair { fill: #86644c; stroke: none; }
+.body .part { outline: 0; fill: var(--pad); cursor: pointer; transition: fill .15s; }
+.body .near { fill: #b98486; }
+.body .part[aria-pressed="true"] { fill: #e5484d; }
+.keys .body .part:focus-visible { outline: 0; stroke: var(--green); stroke-width: 3; }
+.body .fold { fill: none; pointer-events: none; }
+.parts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.parts button { min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--card); font-weight: 600; font-size: 15px; }
+.parts [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+#muscle h3 { margin: 14px 0 8px; font-size: 16px; font-weight: 600; color: var(--muted); }
+
 /* Vast onderin */
 .tabs {
   position: fixed; inset: auto 0 0; z-index: 2; display: flex; justify-content: center;

@@ -18,7 +18,14 @@ export const LIBRARY = [
   ['Shoulder Press', 'Schouders', 5, 100, true], ['Lateral Raise', 'Schouders', 2.5, 50], ['Rear Delt Fly', 'Schouders', 5, 80], ['Face Pull', 'Schouders', 2.5, 50],
   ['Biceps Curl', 'Armen', 2.5, 50, true], ['Triceps Pushdown', 'Armen', 2.5, 50, true], ['Preacher Curl', 'Armen', 5, 80], ['Triceps Extension', 'Armen', 5, 80],
   ['Abdominal Crunch', 'Buik', 5, 100, true], ['Torso Rotation', 'Buik', 5, 80], ['Cable Crunch', 'Buik', 2.5, 60],
-];
+  // Voor een specifiek deel van een spier (pagina Spieren). Zwaarste gewicht 0 = begint zonder gewicht.
+  ['Romanian Deadlift', 'Benen', 5, 160], ['Bulgarian Split Squat', 'Benen', 2.5, 40], ['Glute Kickback', 'Benen', 2.5, 60],
+  ['Seated Calf Raise', 'Benen', 5, 100], ['Tibialis Raise', 'Benen', 2.5, 0],
+  ['Decline Chest Press', 'Borst', 5, 120], ['Low To High Cable Fly', 'Borst', 2.5, 40],
+  ['Chest Supported Row', 'Rug', 5, 100], ['Close Grip Pulldown', 'Rug', 5, 120], ['Straight Arm Pulldown', 'Rug', 2.5, 60], ['Shrug', 'Rug', 5, 120],
+  ['Cable Front Raise', 'Schouders', 2.5, 30],
+  ['Hammer Curl', 'Armen', 2, 40], ['Incline Dumbbell Curl', 'Armen', 2, 30], ['Overhead Triceps Extension', 'Armen', 2.5, 50], ['Wrist Curl', 'Armen', 2.5, 40], ['Reverse Wrist Curl', 'Armen', 1, 20],
+  ['Hanging Leg Raise', 'Buik', 2.5, 0], ['Cable Woodchopper', 'Buik', 2.5, 50],];
 
 const ROUTINES = [
   ['Full body', ['Leg Press', 'Chest Press', 'Lat Pulldown', 'Shoulder Press', 'Abdominal Crunch']],

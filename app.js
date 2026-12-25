@@ -7,6 +7,7 @@ import {
 import { chart, esc, num } from './charts.js';
 import { startRest, addRest, stopRest } from './timer.js';
 import { art, shrinkPhoto } from './art.js';
+import { MUSCLES, REGIONS, regionOf, musclesOn, drawBody } from './body.js';
 import { MIN_WEEKS, MAX_WEEKS, GOALS, ACTIVITY, bmiInfo, defaultTarget, makePlan } from './advice.js';
 import { DIETS, FOODS, FOOD_GROUPS, MEALS, PERIODS, dayBudget, minimum, inventDay, inventOne, repairDay, cook, amount, sites } from './recipes.js';
 
@@ -30,6 +31,7 @@ const ICONS = {
   progress: '<path d="M4 17l5-6 4 3.500L20 6M15 6h5v5"/>',
   advice: '<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M7.500 12a4.500 4.500 0 0 1 9 0zM12 12l1.500-2.500"/>',
   food: '<path d="M12 7c-2-2.500-7-1.500-7 4 0 5 3.500 9 5.500 9 .8 0 1-.5 1.500-.5s.7.5 1.500.5c2 0 5.500-4 5.500-9 0-5.500-5-6.500-7-4zM12 7c0-2 1-3.500 3-4"/>',
+  muscles: '<circle cx="12" cy="4.500" r="2"/><path d="M5 10l4-1.500h6l4 1.500M9 8.500l.5 6-1 6.500M15 8.500l-.5 6 1 6.500M9.500 14.500h5"/>',
   clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9.500 2h5"/>',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -696,9 +698,48 @@ function viewDashboard() {
     ['progress', 'Voortgang', `${plural(month, 'training', 'trainingen')} deze maand`],
     ['advice', 'Advies', !body ? 'Vul je gegevens in' : body.age < 18 ? 'BMI en kcal' : `BMI ${num(bmiInfo(body).bmi, 1)}`],
     ['food', 'Voeding', goal.why ? 'Vul eerst Advies in' : `${num(goal.kcal, 0)} kcal per dag`],
+    ['muscles', 'Spieren', 'Tik op een spier en zie de oefeningen'],
   ];
   app.innerHTML = `${head('Dashboard')}<div class="dash">${cards.map(([page, title, text]) =>
-    `<a href="#/${page}"><span>${icon(page)}</span><b>${title}</b><small>${text}</small></a>`).join('')}</div>`;
+    `<a href="#/${page}">${page === 'muscles' && db.body.sex
+      ? `<div class="mini">${drawBody(db.body.sex, 'front', '', true)}${drawBody(db.body.sex, 'back', '', true)}</div>`
+      : `<span>${icon(page)}</span>`}<b>${title}</b><small>${text}</small></a>`).join('')}</div>`;
+}
+
+/* ---------- Spieren: tik op het lichaam ---------- */
+
+let side = 'front';
+let muscle = '';
+
+function muscleHtml() {
+  if (!muscle) return '<p class="card muted">Tik op een spier. Dan zie je hier welke oefeningen erbij horen.</p>';
+  const [name, about, main, helps] = MUSCLES[muscle];
+  const [region, group, parts] = REGIONS[regionOf(muscle)];
+  const row = (title) => {
+    const own = db.machines.find((m) => m.name.toLowerCase() === title.toLowerCase());
+    if (own) return `<li><a class="row" href="${link('m', own.id)}">${picture(own)}<span class="grow"><b>${esc(own.name)}</b><span class="figure">${own.sets} × ${own.reps} · ${num(own.kg)} kg</span></span>${icon('next')}</a></li>`;
+    const i = LIBRARY.findIndex(([n]) => n === title);
+    return `<li><button class="row" data-act="add-library" data-i="${i}" aria-label="${title} toevoegen">${picture({ name: title })}<span class="grow"><b>${title}</b><span class="muted">Nog niet in je app</span></span><span class="plus">+</span></button></li>`;
+  };
+  const list = (title, names) => (names.length ? `<h3>${title}</h3><ul class="list">${names.map(row).join('')}</ul>` : '');
+  // Zelfgemaakte apparaten hebben alleen een spiergroep, dus die staan apart.
+  const custom = db.machines.filter((m) => m.group === group && !LIBRARY.some(([n]) => n.toLowerCase() === m.name.toLowerCase()));
+  return `<p class="muted">${region}</p><div class="parts" role="group" aria-label="${region}">${parts.map((id) => `<button data-act="muscle" data-id="${id}" aria-pressed="${id === muscle}">${MUSCLES[id][0]}</button>`).join('')}</div>
+    <h2>${name}</h2><p class="muted">${about}</p>${list('Vooral voor dit deel', main)}${list('Werkt mee', helps)}${list(`Eigen apparaten voor ${GROUP_LABEL[group]}`, custom.map((m) => m.name))}`;
+}
+
+function viewMuscles() {
+  const { sex } = db.body;
+  if (!sex) {
+    app.innerHTML = `${pageHead('Spieren')}<section class="card"><h2>Man of vrouw?</h2><p class="muted">Dan zie je het juiste lichaam. Je keuze komt ook bij Advies te staan.</p>
+      <button class="btn" data-act="sex" data-v="m">Man</button><button class="btn" data-act="sex" data-v="f">Vrouw</button></section>`;
+    return;
+  }
+  app.innerHTML = `${pageHead('Spieren')}
+    <div class="segmented" role="group" aria-label="Kant van het lichaam">${[['front', 'Voorkant'], ['back', 'Achterkant']].map(([k, label]) =>
+      `<button data-act="side" data-k="${k}" aria-pressed="${k === side}">${label}</button>`).join('')}</div>
+    ${drawBody(sex, side, muscle)}
+    <div id="muscle" aria-live="polite">${muscleHtml()}</div>`;
 }
 
 function viewSettings() {
@@ -717,7 +758,7 @@ function viewSettings() {
       <button class="btn" data-act="import">Back-up terugzetten</button></section>`;
 }
 
-const TAB_OF = { settings: 'settings', ...Object.fromEntries(['dashboard', 'routines', 'r', 'progress', 'log', 'day', 'm', 'advice', 'food', 'taste', 'recipe'].map((p) => [p, 'dashboard'])) };
+const TAB_OF = { settings: 'settings', ...Object.fromEntries(['dashboard', 'routines', 'r', 'progress', 'log', 'day', 'm', 'advice', 'food', 'taste', 'recipe', 'muscles'].map((p) => [p, 'dashboard'])) };
 
 function render() {
   const [, page = '', rawId = ''] = location.hash.split('/');
@@ -728,7 +769,7 @@ function render() {
   const routine = page === 'r' && routineById(id);
   if ((page === 'm' && !machine) || (page === 'r' && !routine)) { location.replace('#/'); return; }
   const views = {
-    dashboard: viewDashboard, machines: viewMachines, library: viewLibrary, routines: viewRoutines, progress: viewProgress, log: viewLog, advice: viewAdvice, food: viewFood, taste: viewTaste, settings: viewSettings,
+    dashboard: viewDashboard, machines: viewMachines, library: viewLibrary, routines: viewRoutines, progress: viewProgress, log: viewLog, advice: viewAdvice, food: viewFood, taste: viewTaste, muscles: viewMuscles, settings: viewSettings,
     m: () => viewMachine(machine), r: () => viewRoutine(routine), day: () => viewDay(id), recipe: () => viewRecipe(id),
   };
   (views[page] || viewTraining)();
@@ -1099,7 +1140,24 @@ const actions = {
     refresh();
     toast(location.hash === '#/taste' && added ? `${name} is weg, ${added.name} is nieuw` : `${name} komt niet meer in je recepten`);
   },
-  undislike: ({ id }) => { delete db.food.taste[id]; newest = ''; refresh(); },  goal: ({ goal }) => {
+  undislike: ({ id }) => { delete db.food.taste[id]; newest = ''; refresh(); },
+  sex: ({ v }) => { db.body.sex = v; refresh(); },
+  side: ({ k }) => {
+    side = k;
+    if (!musclesOn(side).includes(muscle)) muscle = ''; // deze spier zit aan de andere kant
+    refresh();
+  },
+  muscle: ({ id }, btn) => {
+    muscle = id;
+    if (!musclesOn(side).includes(id)) { side = side === 'back' ? 'front' : 'back'; refresh(); }
+    document.querySelectorAll('.part').forEach((el) => {
+      el.setAttribute('aria-pressed', el.dataset.id === id);
+      el.classList.toggle('near', el.dataset.region === regionOf(id));
+    });
+    $('#muscle').innerHTML = muscleHtml();
+    if (btn?.closest('.parts')) $(`.parts [data-id="${id}"]`).focus({ preventScroll: true });
+  },
+  goal: ({ goal }) => {
     if (goal !== db.body.goal) db.body.target = goal === 'keep' ? null : defaultTarget(bodyData(), goal);
     db.body.goal = goal;
     refresh();
@@ -1166,7 +1224,14 @@ const actions = {
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-act]');
   if (btn) actions[btn.dataset.act](btn.dataset, btn);
-});
+  else if (e.target.closest('main > .body')) { // net naast een spier getikt: pak de dichtstbijzijnde
+    for (const r of [4, 8, 12, 16]) {
+      for (let a = 0; a < 6.2; a += Math.PI / 4) {
+        const near = document.elementFromPoint(e.clientX + r * Math.cos(a), e.clientY + r * Math.sin(a))?.closest('.part');
+        if (near) { actions.muscle(near.dataset); return; }
+      }
+    }
+  }});
 
 /* ---------- Volgorde van een schema: inhouden en slepen ---------- */
 
@@ -1249,6 +1314,11 @@ document.addEventListener('touchmove', (e) => { if (drag?.on && e.cancelable) e.
 app.addEventListener('contextmenu', (e) => { if (e.target.closest('#order')) e.preventDefault(); });
 
 app.addEventListener('keydown', (e) => {
+  if (e.target.matches('.part') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    actions.muscle(e.target.dataset);
+    return;
+  }
   const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
   const row = e.target.closest('#order > li');
   if (!step || !row || drag || e.target.closest('button')) return;
