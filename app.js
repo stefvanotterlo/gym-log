@@ -26,6 +26,10 @@ const ICONS = {
   edit: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/>',
   swap: '<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
   reset: '<path d="M4.500 12.500a7.500 7.500 0 1 0 2.200-5.300L4 10M4 4.500V10h5.500"/>',
+  routines: '<path d="M4 6.5L5.500 8l3-3M4 16.5L5.500 18l3-3M12 7h8M12 17h8"/>',
+  progress: '<path d="M4 17l5-6 4 3.500L20 6M15 6h5v5"/>',
+  advice: '<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M7.500 12a4.500 4.500 0 0 1 9 0zM12 12l1.500-2.500"/>',
+  food: '<path d="M12 7c-2-2.500-7-1.500-7 4 0 5 3.500 9 5.500 9 .8 0 1-.5 1.500-.5s.7.5 1.500.5c2 0 5.500-4 5.500-9 0-5.500-5-6.500-7-4zM12 7c0-2 1-3.500 3-4"/>',
   clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9.500 2h5"/>',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -66,6 +70,8 @@ function summary(sets) {
 const matchesPlan = (m, sets) => sets.length === m.sets && sets.every((s) => s.kg === m.kg && s.reps === m.reps);
 
 const head = (title) => `<header class="head"><h1>${title}</h1></header>`;
+// Kop van een pagina die op het dashboard staat
+const pageHead = (title) => `<header class="head page"><a class="round" href="#/dashboard" aria-label="Terug naar Dashboard">${icon('back')}</a><h1>${title}</h1></header>`;
 const subhead = (right = '') => `<header class="bar"><button class="round" data-act="back" aria-label="Terug">${icon('back')}</button>${right}</header>`;
 const tile = (value, label) => `<div class="tile"><b>${value}</b><span>${label}</span></div>`;
 
@@ -332,7 +338,7 @@ function viewMachine(m) {
 }
 
 function viewRoutines() {
-  app.innerHTML = head("Schema's")
+  app.innerHTML = pageHead("Schema's")
     + `<section class="card"><h2>Mijn week</h2>${WEEKDAYS.map((name, i) => `<label class="plan"><span>${name}</span>${planSelect(i)}</label>`).join('')}</section>
       <h2 class="section">Mijn schema's</h2>`
     + (db.routines.length ? `<ul class="list">${db.routines.map((r) => `<li><a class="row" href="${link('r', r.id)}">
@@ -400,7 +406,7 @@ function viewProgress() {
   const records = recentRecords(5);
   const w = db.weights;
 
-  app.innerHTML = head('Voortgang')
+  app.innerHTML = pageHead('Voortgang')
     + `<div class="tiles">${tile(doneIn(0), 'trainingen deze maand')}${tile(doneIn(-1), 'vorige maand')}${tile(weightText(volume(month)), 'deze maand')}</div>`
     + calendar()
     + '<a class="btn" href="#/log">Alle trainingen bekijken</a>'
@@ -432,7 +438,7 @@ function bodyData() {
 function viewAdvice() {
   const body = bodyData();
   if (!body) {
-    app.innerHTML = `${head('Advies')}<section class="card"><h2>Bereken je BMI en kcal per dag</h2>
+    app.innerHTML = `${pageHead('Advies')}<section class="card"><h2>Bereken je BMI en kcal per dag</h2>
       <p class="muted">Vul in of je man of vrouw bent, je leeftijd, lengte, gewicht en hoeveel je beweegt. Daarna kies je een doel.</p>
       <button class="btn primary top" data-act="body">Gegevens invullen</button></section>`;
     return;
@@ -441,7 +447,7 @@ function viewAdvice() {
       <p class="muted">${body.sex === 'm' ? 'Man' : 'Vrouw'}, ${body.age} jaar, ${lengthText(body.height)}, ${num(body.kg)} kg<br>${ACTIVITY.find(([v]) => v === body.activity)[1]}</p></div>
       <button class="round" data-act="body" aria-label="Gegevens wijzigen">${icon('edit')}</button></section>`;
   if (body.age < 18) {
-    app.innerHTML = `${head('Advies')}${mine}<p class="card">Dit advies is voor mensen vanaf 18 jaar. Ben je jonger, dan groei je nog en gelden er andere getallen. Vraag je huisarts of een diëtist om advies.</p>`;
+    app.innerHTML = `${pageHead('Advies')}${mine}<p class="card">Dit advies is voor mensen vanaf 18 jaar. Ben je jonger, dan groei je nog en gelden er andere getallen. Vraag je huisarts of een diëtist om advies.</p>`;
     return;
   }
   const b = bmiInfo(body);
@@ -454,7 +460,7 @@ function viewAdvice() {
     over: 'Je weegt wat veel voor je lengte. Afvallen past het best bij jou. Heb je veel spieren, dan kan je BMI te hoog uitvallen.',
     obese: 'Je weegt veel voor je lengte. Afvallen past het best bij jou. Overleg met je huisarts, die kan je erbij helpen.',
   }[b.level];
-  app.innerHTML = `${head('Advies')}${mine}
+  app.innerHTML = `${pageHead('Advies')}${mine}
     <section class="card"><p class="muted">Jouw BMI</p>
       <p class="big">${num(b.bmi, 1)} <span>${LEVELS[b.level]}</span></p>
       <div class="scale" aria-hidden="true" style="--low:${at(b.low)}%;--high:${at(b.high)}%"><i style="left:${place}%"></i></div>
@@ -598,13 +604,13 @@ function viewFood() {
   const goal = foodGoal();
   const { food } = db;
   if (goal.why) {
-    app.innerHTML = `${head('Voeding')}<section class="card"><h2>Recepten op maat</h2><p class="muted">${goal.why}</p>
+    app.innerHTML = `${pageHead('Voeding')}<section class="card"><h2>Recepten op maat</h2><p class="muted">${goal.why}</p>
       <a class="btn primary top" href="#/advice">Naar Advies</a></section>`;
     return;
   }
   const count = (v) => Object.values(food.taste).filter((x) => x === v).length;
   const target = db.body.goal === 'keep' ? '' : ` naar ${num(db.body.target)} kg in ${db.body.weeks} weken`;
-  app.innerHTML = `${head('Voeding')}
+  app.innerHTML = `${pageHead('Voeding')}
     <section class="card"><p class="muted">Uit je advies: ${GOALS[goal.goal].toLowerCase()}${target}</p>
       <p class="big">${num(goal.kcal, 0)} <span>kcal per dag</span></p></section>
     <form class="card" id="foodform">
@@ -678,6 +684,23 @@ function viewDay(key) {
     : '<p class="card muted">Op deze dag heb je niets opgeslagen.</p>');
 }
 
+/* ---------- Dashboard ---------- */
+
+function viewDashboard() {
+  const body = bodyData();
+  const goal = foodGoal();
+  const days = db.plan.filter((id) => routineById(id)).length;
+  const month = db.doneDays.filter((k) => k.startsWith(dayKey(Date.now()).slice(0, 7))).length;
+  const cards = [
+    ['routines', "Schema's", `${plural(db.routines.length, 'schema', "schema's")}, ${plural(days, 'dag', 'dagen')} per week`],
+    ['progress', 'Voortgang', `${plural(month, 'training', 'trainingen')} deze maand`],
+    ['advice', 'Advies', !body ? 'Vul je gegevens in' : body.age < 18 ? 'BMI en kcal' : `BMI ${num(bmiInfo(body).bmi, 1)}`],
+    ['food', 'Voeding', goal.why ? 'Vul eerst Advies in' : `${num(goal.kcal, 0)} kcal per dag`],
+  ];
+  app.innerHTML = `${head('Dashboard')}<div class="dash">${cards.map(([page, title, text]) =>
+    `<a href="#/${page}"><span>${icon(page)}</span><b>${title}</b><small>${text}</small></a>`).join('')}</div>`;
+}
+
 function viewSettings() {
   const s = db.settings;
   const choice = (name, options) => `<div class="segmented" role="group" aria-label="${name}">${options.map(([value, label]) =>
@@ -694,7 +717,7 @@ function viewSettings() {
       <button class="btn" data-act="import">Back-up terugzetten</button></section>`;
 }
 
-const TAB_OF = { routines: 'routines', r: 'routines', progress: 'progress', log: 'progress', day: 'progress', m: 'progress', advice: 'advice', food: 'food', taste: 'food', recipe: 'food', settings: 'settings' };
+const TAB_OF = { settings: 'settings', ...Object.fromEntries(['dashboard', 'routines', 'r', 'progress', 'log', 'day', 'm', 'advice', 'food', 'taste', 'recipe'].map((p) => [p, 'dashboard'])) };
 
 function render() {
   const [, page = '', rawId = ''] = location.hash.split('/');
@@ -705,7 +728,7 @@ function render() {
   const routine = page === 'r' && routineById(id);
   if ((page === 'm' && !machine) || (page === 'r' && !routine)) { location.replace('#/'); return; }
   const views = {
-    machines: viewMachines, library: viewLibrary, routines: viewRoutines, progress: viewProgress, log: viewLog, advice: viewAdvice, food: viewFood, taste: viewTaste, settings: viewSettings,
+    dashboard: viewDashboard, machines: viewMachines, library: viewLibrary, routines: viewRoutines, progress: viewProgress, log: viewLog, advice: viewAdvice, food: viewFood, taste: viewTaste, settings: viewSettings,
     m: () => viewMachine(machine), r: () => viewRoutine(routine), day: () => viewDay(id), recipe: () => viewRecipe(id),
   };
   (views[page] || viewTraining)();

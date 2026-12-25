@@ -62,6 +62,7 @@ p { margin: 0; }
 
 .head, .bar, .split, .status { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .head { margin-bottom: 16px; min-height: 48px; }
+.head.page { justify-content: flex-start; margin-left: -4px; }
 .bar { margin: 0 0 10px -4px; min-height: 48px; }
 .title { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .title > div { min-width: 0; }
@@ -272,6 +273,15 @@ dialog .sex label { flex: 1; margin: 0; }
 .steps { margin: 10px 0 0; padding-left: 24px; display: grid; gap: 10px; }
 .steps li::marker { font-weight: 700; }
 
+/* Dashboard */
+.dash { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dash a { display: flex; flex-direction: column; min-height: 156px; padding: 16px; border-radius: 18px; background: var(--card); text-decoration: none; }
+.dash a:active { background: var(--key); }
+.dash span { width: 48px; height: 48px; border-radius: 14px; background: var(--key); display: grid; place-items: center; }
+.dash .icon { width: 28px; height: 28px; }
+.dash b { margin-top: 16px; font-size: 19px; }
+.dash small { margin-top: 2px; font-size: 14px; color: var(--muted); }
+
 /* Vast onderin */
 .tabs {
   position: fixed; inset: auto 0 0; z-index: 2; display: flex; justify-content: center;
@@ -317,6 +327,4 @@ summary { min-height: 50px; display: flex; align-items: center; justify-content:
 summary::-webkit-details-marker { display: none; }
 
 .tabs a { min-width: 0; }
-@media (max-width: 480px) { .tabs a { font-size: 11px; } }
-@media (max-width: 350px) { .tabs a { font-size: 9.5px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
