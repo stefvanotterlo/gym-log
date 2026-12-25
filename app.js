@@ -713,8 +713,10 @@ let muscle = '';
 
 function muscleHtml() {
   if (!muscle) return '<p class="card muted">Tik op een spier. Dan zie je hier welke oefeningen erbij horen.</p>';
-  const [name, about, main, helps] = MUSCLES[muscle];
   const [region, group, parts] = REGIONS[regionOf(muscle)];
+  // Hele groep gekozen: alle oefeningen van de delen samen
+  const [name, about, main, helps] = MUSCLES[muscle]
+    || [region, 'Tik op een deel voor gerichte oefeningen.', [...new Set(parts.flatMap((id) => MUSCLES[id][2]))], []];
   const row = (title) => {
     const own = db.machines.find((m) => m.name.toLowerCase() === title.toLowerCase());
     if (own) return `<li><a class="row" href="${link('m', own.id)}">${picture(own)}<span class="grow"><b>${esc(own.name)}</b><span class="figure">${own.sets} × ${own.reps} · ${num(own.kg)} kg</span></span>${icon('next')}</a></li>`;
@@ -724,8 +726,8 @@ function muscleHtml() {
   const list = (title, names) => (names.length ? `<h3>${title}</h3><ul class="list">${names.map(row).join('')}</ul>` : '');
   // Zelfgemaakte apparaten hebben alleen een spiergroep, dus die staan apart.
   const custom = db.machines.filter((m) => m.group === group && !LIBRARY.some(([n]) => n.toLowerCase() === m.name.toLowerCase()));
-  return `<p class="muted">${region}</p><div class="parts" role="group" aria-label="${region}">${parts.map((id) => `<button data-act="muscle" data-id="${id}" aria-pressed="${id === muscle}">${MUSCLES[id][0]}</button>`).join('')}</div>
-    <h2>${name}</h2><p class="muted">${about}</p>${list('Vooral voor dit deel', main)}${list('Werkt mee', helps)}${list(`Eigen apparaten voor ${GROUP_LABEL[group]}`, custom.map((m) => m.name))}`;
+  return `<div class="parts" role="group" aria-label="${region}">${parts.map((id) => `<button data-act="muscle" data-id="${id}" aria-pressed="${id === muscle}">${MUSCLES[id][0]}</button>`).join('')}</div>
+    <h2>${name}</h2><p class="muted">${about}</p>${list(MUSCLES[muscle] ? 'Vooral voor dit deel' : 'Oefeningen', main)}${list('Werkt mee', helps)}${list(`Eigen apparaten voor ${GROUP_LABEL[group]}`, custom.map((m) => m.name))}`;
 }
 
 function viewMuscles() {
@@ -1144,20 +1146,20 @@ const actions = {
   sex: ({ v }) => { db.body.sex = v; refresh(); },
   side: ({ k }) => {
     side = k;
-    if (!musclesOn(side).includes(muscle)) muscle = ''; // deze spier zit aan de andere kant
+    // Zit dit deel aan de andere kant, laat dan de groep open staan als die hier ook te zien is.
+    if (muscle && !musclesOn(side).includes(muscle)) muscle = musclesOn(side).includes(regionOf(muscle)) ? regionOf(muscle) : '';
     refresh();
   },
+  // Eerste tik: de hele groep, die zich dan verdeelt. Daarna een deel; nog eens tikken geeft weer de hele groep.
   muscle: ({ id }, btn) => {
-    muscle = id;
-    if (!musclesOn(side).includes(id)) { side = side === 'back' ? 'front' : 'back'; refresh(); }
-    document.querySelectorAll('.part').forEach((el) => {
-      el.setAttribute('aria-pressed', el.dataset.id === id);
-      el.classList.toggle('near', el.dataset.region === regionOf(id));
-    });
-    $('#muscle').innerHTML = muscleHtml();
-    if (btn?.closest('.parts')) $(`.parts [data-id="${id}"]`).focus({ preventScroll: true });
-  },
-  goal: ({ goal }) => {
+    muscle = id === muscle ? regionOf(id) : id;
+    if (!musclesOn(side).includes(muscle)) side = side === 'back' ? 'front' : 'back';
+    const chip = btn?.closest('.parts');
+    const scroll = window.scrollY;
+    render();
+    window.scrollTo(0, scroll);
+    $(`${chip ? '.parts' : '.body'} [data-id="${id}"]`)?.focus({ preventScroll: true });
+  },  goal: ({ goal }) => {
     if (goal !== db.body.goal) db.body.target = goal === 'keep' ? null : defaultTarget(bodyData(), goal);
     db.body.goal = goal;
     refresh();

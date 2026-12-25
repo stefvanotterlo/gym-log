@@ -7,7 +7,7 @@ export const REGIONS = {
   shoulders: ['Shoulders', 'Schouders', ['delt-front', 'delt-side', 'delt-rear']],
   traps: ['Traps', 'Rug', ['trap-up', 'trap-mid', 'trap-low']],
   back: ['Back', 'Rug', ['lat-up', 'lat-low', 'lower-back']],
-  biceps: ['Biceps', 'Armen', ['biceps', 'brachialis']],
+  biceps: ['Biceps', 'Armen', ['bicep', 'brachialis']],
   triceps: ['Triceps', 'Armen', ['tri-long', 'tri-side']],
   forearms: ['Forearms', 'Armen', ['fore-in', 'fore-out']],
   abs: ['Abs', 'Buik', ['abs-up', 'abs-low', 'obliques']],
@@ -30,7 +30,7 @@ export const MUSCLES = {
   'lat-up': ['Upper Lats', 'Onder je oksels. Een brede greep maakt je rug breder.', ['Lat Pulldown', 'Pullover'], ['T-Bar Row', 'Seated Row']],
   'lat-low': ['Lower Lats', 'Naast je onderrug. Houd je ellebogen dicht bij je lichaam.', ['Close Grip Pulldown', 'Straight Arm Pulldown'], ['Seated Row', 'Pullover']],
   'lower-back': ['Lower Back', 'Langs je ruggengraat. Houdt je rug recht.', ['Back Extension'], ['Romanian Deadlift', 'T-Bar Row']],
-  biceps: ['Biceps', 'Voorkant van je bovenarm. Buigt je arm, handpalm omhoog.', ['Biceps Curl', 'Incline Dumbbell Curl', 'Preacher Curl'], ['Lat Pulldown', 'Seated Row', 'Close Grip Pulldown']],
+  bicep: ['Biceps Brachii', 'Voorkant van je bovenarm. Buigt je arm, handpalm omhoog.', ['Biceps Curl', 'Incline Dumbbell Curl', 'Preacher Curl'], ['Lat Pulldown', 'Seated Row', 'Close Grip Pulldown']],
   brachialis: ['Brachialis', 'Onder je biceps. Werkt het meest met je duim omhoog.', ['Hammer Curl'], ['Preacher Curl', 'Biceps Curl']],
   'tri-long': ['Triceps Long Head', 'Binnenkant van je achterarm. Werkt het meest met je arm boven je hoofd.', ['Overhead Triceps Extension'], ['Triceps Extension', 'Straight Arm Pulldown']],
   'tri-side': ['Triceps Lateral Head', 'Buitenkant van je achterarm. Houd je ellebogen naast je lichaam.', ['Triceps Pushdown', 'Triceps Extension'], ['Chest Press', 'Shoulder Press', 'Decline Chest Press']],
@@ -51,64 +51,85 @@ export const MUSCLES = {
   soleus: ['Lower Calves', 'Onderste deel van je kuit. Train het met gebogen knieën.', ['Seated Calf Raise'], ['Calf Raise']],
   tibialis: ['Shins', 'Voorkant van je onderbeen. Trekt je voet omhoog.', ['Tibialis Raise'], []],
 };
-export const regionOf = (id) => Object.keys(REGIONS).find((r) => REGIONS[r][2].includes(id));
-const TORSO = [[0, 48], [11, 52], [12, 69], [24, 78], [41, 85], [46, 100], [41, 122], [37, 145], [32, 168], [33, 184], [38, 206], [40, 232], [38, 262], [32, 293], [28, 312], [30, 335], [29, 354], [23, 380], [19, 398], [21, 408], [29, 417], [25, 422], [12, 421], [9, 410], [10, 392], [9, 366], [8, 342], [10, 315], [7, 285], [3, 250], [0, 226]];
-const ARM = [[38, 85], [51, 87], [59, 98], [62, 118], [65, 140], [70, 158], [75, 178], [77, 198], [82, 207], [86, 221], [84, 235], [78, 239], [73, 229], [71, 212], [68, 201], [61, 181], [55, 160], [50, 140], [45, 122], [38, 108]];
-const ARMS = new Set([ARM]); // deze vormen worden bij de vrouw anders versmald
-const arm = (points) => { ARMS.add(points); return points; };
-const DELT_IN = arm([[39, 86], [47, 87.500], [50.500, 98], [50, 110.500], [47, 109], [42, 99]]);
-const DELT_OUT = arm([[49, 88], [54, 90], [58, 98], [60, 113], [55, 118.500], [52, 112], [52.500, 98]]);
-const FORE = arm([[57, 161], [63, 160], [69, 160], [74, 179], [76, 196], [70, 199], [63, 181]]);
+// Werkt met een groep en met een deel
+export const regionOf = (id) => (REGIONS[id] ? id : Object.keys(REGIONS).find((r) => REGIONS[r][2].includes(id)));
+const TORSO = [[0, 48], [10, 52], [11.5, 68], [22, 77], [40, 84], [46, 98], [44, 118], [39, 142], [33, 162], [30.5, 176], [33, 192], [37.5, 210], [41, 234], [39.5, 262], [33, 290], [28, 308], [27.5, 320], [31, 338], [29.5, 356], [23, 380], [18.5, 398], [21, 409], [30, 418], [27, 424], [13, 423], [9.5, 411], [10.5, 394], [8.5, 366], [7, 344], [10, 320], [9, 306], [5, 280], [2.5, 248], [0, 224]];
+const ARM = [[38, 84], [51, 86], [59.5, 97], [62, 114], [65, 132], [68, 148], [73.5, 164], [77, 182], [78.5, 196], [83, 205], [87, 218], [86, 232], [81, 240], [77, 238], [76, 227], [74.5, 216], [72.5, 223], [69.5, 224], [69, 213], [70.5, 202], [66.5, 190], [60, 172], [56, 158], [51, 140], [46.5, 122], [38, 106]];
+const HEAD = [[0, 8], [11, 11], [16.5, 23], [16, 37], [12.5, 50], [6, 59], [0, 61]];
+const EAR = [[15, 29], [19, 28], [18.5, 36], [15, 40]];
 
+// Spieren die op voor- en achterkant dezelfde vorm hebben
+const DELT = [[36, 83], [50, 83], [62, 95], [64, 114], [55.5, 121], [49.5, 113], [45, 104], [38, 96]];
+const UPPER = [[46, 113], [50, 115.5], [55.5, 123.5], [63, 118], [66.5, 132], [70, 149], [61, 157], [54, 152], [48, 132]];
+const FORE = [[55, 159], [62, 159.5], [70, 152], [77, 165], [81, 184], [79.5, 198], [70, 202], [64, 187], [57, 170]];
+const HALF_IN = [[30, 78], [48.5, 78], [54, 125], [30, 125]];
+const HALF_OUT = [[50, 78], [70, 78], [70, 125], [55.5, 125]];
+
+// Per groep: de vormen, met per vorm de delen. Een deel is het stuk van de vorm binnen het veld (null = helemaal).
+// Vormen mogen over de rand steken; ze worden afgeknipt op de omtrek van het lichaam.
 const FRONT = [
-  ['trap-up', [[12, 69], [24, 78.500], [37, 84], [22, 85.500], [10, 81]]],
-  ['chest-up', [[2, 89], [20, 88], [36, 91], [40, 99], [22, 99], [2, 101]]],
-  ['chest-mid', [[2, 103], [22, 101], [40.500, 101.500], [40.500, 111], [22, 113], [2, 113]]],
-  ['chest-low', [[2, 115.500], [22, 115.500], [39, 114], [36, 121], [26, 126.500], [12, 127], [2, 123]]],
-  ['obliques', [[20, 132], [33, 126], [36, 143], [31.500, 166], [32, 182], [34, 196], [25, 200], [20, 186], [20, 160]]],
-  ['abs-up', [[1.500, 131], [13, 130], [17, 139], [17, 164], [1.500, 165]]],
-  ['abs-low', [[1.500, 168], [17, 167], [16, 186], [10, 206], [1.500, 217]]],
-  ['quad-out', [[34, 206], [39, 232], [37, 262], [31, 290], [28, 286], [30.500, 262], [31.500, 236], [30, 216]]],
-  ['quad-mid', [[26, 217], [29, 236], [28, 262], [24.500, 284], [20.500, 270], [18, 250], [19.500, 232]]],
-  ['quad-in', [[15.500, 250], [18, 268], [23, 288], [24, 300], [18, 298], [14, 284], [13.500, 266]]],
-  ['adductors', [[3, 228], [19, 221], [13, 242], [11, 268], [8, 280], [4, 252]]],
-  ['tibialis', [[20, 321], [28, 334], [28, 353], [22, 378], [17.500, 390], [16.500, 362], [17, 338]]],
-  ['gastro', [[12, 325], [15, 338], [14.500, 360], [12.500, 371], [10, 346]]],
-  ['delt-front', DELT_IN], ['delt-side', DELT_OUT],
-  ['biceps', arm([[49, 115], [55, 122], [60, 120], [62, 134], [61.500, 147], [58, 154], [54, 146], [50, 132]])],
-  ['brachialis', arm([[63.500, 130], [65.500, 140], [67.500, 153], [61, 157.500], [64, 146]])],
-  ['fore-in', FORE],
+  ['traps', [[9, 62], [13, 71], [24, 77], [39, 83], [25, 86.5], [9, 82]], [['trap-up', null]]],
+  ['chest', [[1, 90], [18, 87], [34, 89.5], [45, 99], [44, 112], [36, 122], [22, 127], [8, 126], [1, 121]], [
+    ['chest-up', [[0, 80], [50, 80], [50, 97], [0, 101]]],
+    ['chest-mid', [[0, 102.5], [50, 98.5], [50, 109], [0, 114]]],
+    ['chest-low', [[0, 115.5], [50, 110.5], [50, 130], [0, 130]]]]],
+  ['abs', [[18.5, 131], [28, 128.5], [43, 119], [42, 142], [37, 160], [33, 176], [36, 194], [39, 205], [27, 203], [17, 193], [19.5, 170], [19.5, 148]], [['obliques', null]]],
+  ['abs', [[1, 129.5], [10, 128.5], [16, 133], [17.5, 150], [17, 172], [14, 192], [8, 210], [1, 219]], [
+    ['abs-up', [[0, 120], [30, 120], [30, 165.5], [0, 165.5]]],
+    ['abs-low', [[0, 167], [30, 167], [30, 225], [0, 225]]]]],
+  ['quads', [[35, 204], [43, 232], [42, 262], [35, 290], [29, 305], [22, 307], [15, 300], [13, 284], [14, 264], [17, 240], [25, 218]], [
+    ['quad-out', [[31.5, 195], [55, 195], [55, 315], [28, 315], [28.5, 290], [32.5, 262], [32.5, 225]]],
+    ['quad-mid', [[30, 195], [31, 225], [31, 262], [27, 290], [22.5, 291], [18.8, 262], [19.5, 225], [21, 195]]],
+    ['quad-in', [[18, 225], [17.3, 262], [21.5, 292.5], [26.8, 291.5], [26.5, 315], [5, 315], [5, 225]]]]],
+  ['thighs', [[2, 227], [14, 223], [22, 218], [15.5, 240], [12.5, 262], [11.5, 284], [5, 285], [1, 250]], [['adductors', null]]],
+  ['calves', [[13, 322], [21, 318], [29, 326], [34, 340], [31, 358], [24, 381], [18, 396], [11, 390], [6, 360], [5, 342]], [
+    ['tibialis', [[17.5, 305], [40, 305], [40, 405], [14, 405], [17, 362]]],
+    ['gastro', [[16, 305], [15.5, 362], [12, 405], [0, 405], [0, 305]]]]],
 ];
 const BACK = [
-  ['trap-up', [[1.500, 62], [10, 66], [13, 72], [26, 80], [39, 86], [24, 93], [1.500, 96]]],
-  ['trap-mid', [[1.500, 98.500], [23, 96], [19, 108], [15, 118], [1.500, 120]]],
-  ['trap-low', [[1.500, 122.500], [13, 121], [7.500, 135], [1.500, 147]]],
-  ['lat-up', [[25, 100], [36, 95], [42, 108], [40, 122], [37.500, 129], [14, 129], [19, 114]]],
-  ['lat-low', [[13, 132], [37, 132], [35, 146], [31, 161], [18, 158], [7, 149]]],
-  ['lower-back', [[1.500, 153], [9, 157], [20, 164], [31, 168], [31, 183], [18, 187], [1.500, 194]]],
-  ['glute-med', [[8, 194], [20, 190], [32, 192], [38, 208], [25, 202]]],
-  ['glute-max', [[1.500, 199], [12, 198], [25, 205], [38, 212], [37, 224], [26, 232], [10, 232], [1.500, 223]]],
-  ['ham-in', [[4, 238], [19, 238], [20.500, 262], [19, 288], [12, 300], [7, 282]]],
-  ['ham-out', [[22, 238], [37, 233], [38, 249], [35, 270], [30, 296], [25, 302], [22, 286], [23, 262]]],
-  ['gastro', [[11, 319], [19, 314], [28, 324], [30, 341], [25, 353], [19, 349], [13, 353], [8, 342]]],
-  ['soleus', [[13, 356], [19, 352.500], [25, 356], [23, 372], [18, 388], [14, 374]]],
-  ['delt-rear', DELT_IN], ['delt-side', DELT_OUT],
-  ['tri-long', arm([[49, 115], [54, 121], [57, 136], [58.500, 153], [54.500, 148], [50, 132]])],
-  ['tri-side', arm([[56, 122.500], [61, 119], [64, 138], [67, 153], [61, 156], [59.500, 136]])],
-  ['fore-out', FORE],
-];const HEAD = [[0, 9], [13, 14], [17, 30], [15, 46], [8, 58], [0, 62]];
-const HAIR = {
-  m: { front: [[0, 6], [14, 10], [19, 24], [18, 34], [15, 26], [8, 20], [0, 21]], back: [[0, 6], [14, 10], [19, 24], [18, 38], [12, 50], [0, 52]] },
-  f: { front: [[0, 6], [14, 10], [20, 28], [19, 42], [15, 30], [8, 20], [0, 15]], back: [[0, 6], [14, 10], [20, 28], [21, 52], [17, 72], [8, 80], [0, 82]] },
+  ['traps', [[1, 58], [9, 63], [12, 71], [24, 78], [42, 85], [30, 93], [19, 106], [10, 130], [1, 150]], [
+    ['trap-up', [[0, 50], [50, 50], [50, 91], [0, 96]]],
+    ['trap-mid', [[0, 97.5], [50, 92.5], [50, 121], [0, 121]]],
+    ['trap-low', [[0, 122.5], [50, 122.5], [50, 155], [0, 155]]]]],
+  ['back', [[20, 108], [31, 95], [46, 97], [48, 110], [47, 122], [41, 144], [35, 162], [24, 163], [12, 157], [6, 148], [13, 128]], [
+    ['lat-up', [[0, 90], [55, 90], [55, 126], [0, 131]]],
+    ['lat-low', [[0, 132.5], [55, 127.5], [55, 170], [0, 170]]]]],
+  ['back', [[1, 153], [7, 153], [14, 160], [25, 165.5], [36, 164], [33, 177], [35, 187], [18, 188], [1, 196]], [['lower-back', null]]],
+  ['glutes', [[1, 200], [12, 192], [24, 188.5], [36, 190], [41, 206], [43, 222], [35, 233], [18, 236], [5, 232], [1, 224]], [
+    ['glute-med', [[8, 180], [55, 180], [55, 213], [26, 203], [8, 194]]],
+    ['glute-max', [[0, 180], [6.5, 180], [6.5, 195], [25.5, 204.5], [55, 215], [55, 245], [0, 245]]]]],
+  ['thighs', [[3, 239], [18, 238.5], [34, 235.5], [44, 230], [43, 262], [36, 290], [31, 306], [26, 304], [21, 294], [16, 296], [11, 308], [6, 300], [2, 276]], [
+    ['ham-in', [[0, 225], [20.5, 225], [20.3, 315], [0, 315]]],
+    ['ham-out', [[22, 225], [55, 225], [55, 315], [21.8, 315]]]]],
+  ['calves', [[10, 318], [19, 312], [28, 319], [34, 338], [31, 356], [23, 360], [19, 354.5], [14, 360], [7, 355], [4, 340]], [['gastro', null]]],
+  ['calves', [[8, 359], [14.5, 363], [19, 358], [23.5, 363], [32, 359], [25, 380], [19, 397], [11, 396], [7, 374]], [['soleus', null]]],
+];
+const ARMS = {
+  front: [
+    ['shoulders', DELT, [['delt-front', HALF_IN], ['delt-side', HALF_OUT]]],
+    ['biceps', UPPER, [
+      ['bicep', [[40, 105], [67, 105], [64.5, 126], [57.5, 165], [40, 165]]],
+      ['brachialis', [[75, 105], [68.5, 105], [66, 126], [59, 165], [75, 165]]]]],
+    ['forearms', FORE, [['fore-in', null]]],
+  ],
+  back: [
+    ['shoulders', DELT, [['delt-rear', HALF_IN], ['delt-side', HALF_OUT]]],
+    ['triceps', UPPER, [
+      ['tri-long', [[40, 105], [53, 105], [61, 165], [40, 165]]],
+      ['tri-side', [[54.5, 105], [75, 105], [75, 165], [62.5, 165]]]]],
+    ['forearms', FORE, [['fore-out', null]]],
+  ],
 };
-const FOLDS = [[147, 15], [184, 14]]; // lijntjes over de buik
+// Lijntjes die altijd te zien zijn: buikspieren, sleutelbeen, knie en vingers. true = op de arm
+const LINES = {
+  front: [[[0, 146], [16, 144]], [[0, 166.300], [17, 166.300]], [[0, 186], [14, 184]], [[3, 85.500], [20, 84], [33, 86]], [[14, 311], [19, 317], [25, 311]], [[80, 224], [81.500, 236], true], [[83, 222], [84.500, 232], true]],
+  back: [[[2, 236], [9, 238], [18, 237.500]], [[12, 312], [19, 309], [26, 312]], [[80, 224], [81.500, 236], true], [[83, 222], [84.500, 232], true]],
+};
 
 // De vrouw heeft smallere schouders en taille, bredere heupen en slankere armen en benen.
-const SHAPE = [[60, 0.850], [78, 0.880], [120, 0.840], [168, 0.800], [206, 1.050], [240, 1.030], [300, 0.930], [360, 0.900], [430, 0.880]];
-function slim(points) {
-  if (ARMS.has(points)) {
-    return points.map(([d, y]) => { const mid = 48 + Math.max(0, y - 90) * 0.210; return [mid - 7 + (d - mid) * 0.800, y]; });
-  }
+const SHAPE = [[50, 0.840], [78, 0.880], [120, 0.840], [168, 0.820], [206, 1.050], [240, 1.030], [300, 0.940], [360, 0.900], [430, 0.880]];
+function slim(points, onArm) {
+  if (onArm) return points.map(([d, y]) => { const mid = 48 + Math.max(0, y - 90) * 0.210; return [mid - 7 + (d - mid) * 0.800, y]; });
   return points.map(([d, y]) => {
     const i = Math.max(1, SHAPE.findIndex(([h]) => h >= y));
     const [[y0, a], [y1, b]] = [SHAPE[i - 1], SHAPE[i]];
@@ -125,21 +146,45 @@ function curve(points) {
     return `C${n(p[0] + (b[0] - a[0]) / 6)} ${n(p[1] + (b[1] - a[1]) / 6)} ${n(b[0] - (c[0] - p[0]) / 6)} ${n(b[1] - (c[1] - p[1]) / 6)} ${n(b[0])} ${n(b[1])}`;
   }).join('')}Z`;
 }
+const straight = (points) => `M${points.map((p) => p.map(n).join(' ')).join('L')}`;
 const mirror = (points) => points.map(([d, y]) => [-d, y]);
 // Vorm die over het midden doorloopt, zoals hoofd en romp
 const whole = (points) => curve([...points, ...mirror(points).reverse().filter(([d]) => d !== 0)]);
-const both = (points) => curve(points) + curve(mirror(points));
+const both = (points, line = curve) => line(points) + line(mirror(points));
 
-export const musclesOn = (side) => (side === 'back' ? BACK : FRONT).map(([id]) => id);
+const shapesOn = (side) => [...(side === 'back' ? BACK : FRONT), ...ARMS[side]];
+// Alle groepen en delen die aan deze kant te zien zijn
+export const musclesOn = (side) => shapesOn(side).flatMap(([region, , parts]) => [region, ...parts.map(([id]) => id)]);
 
+// selected is een groep of een deel. Alleen de gekozen groep wordt in delen getekend.
 // mini: alleen een plaatje, zonder aantikbare spieren (voor het dashboard)
+let drawn = 0;
 export function drawBody(sex, side, selected, mini = false) {
   const fit = sex === 'f' ? slim : (p) => p;
-  const hair = `<path class="hair" d="${whole(HAIR[sex][side])}"/>`;
-  const long = sex === 'f' && side === 'front' ? `<path class="hair" d="${whole(HAIR.f.back)}"/>` : '';
-  const folds = side === 'front' ? `<path class="fold" d="${FOLDS.map(([y, w]) => `M${-w} ${y}H${w}`).join('')}"/>` : '';
+  const key = `b${++drawn}`; // eigen namen, want er kunnen meer lichamen op een pagina staan
+  const open = selected ? regionOf(selected) : '';
+  const clips = [];
+  const clip = (d) => { clips.push(`<clipPath id="${key}-${clips.length}"><path d="${d}"/></clipPath>`); return `clip-path="url(#${key}-${clips.length - 1})"`; };
+  const torso = whole(fit(TORSO));
+  const arm = both(fit(ARM, true));
+  const button = (id, name) => (mini ? '' : ` data-act="muscle" data-id="${id}" role="button" tabindex="0" aria-label="${name}" aria-pressed="${id === selected}"`);
+  const draw = (onArm) => ([region, points, parts]) => {
+    const d = both(fit(points, onArm));
+    const muscles = region !== open ? `<path class="part"${button(region, REGIONS[region][0])} d="${d}"/>`
+      : parts.map(([id, area]) => `<path class="part ${selected === region || selected === id ? 'on' : 'near'}"${button(id, MUSCLES[id][0])}${area ? ` ${clip(both(fit(area, onArm), (p) => `${straight(p)}Z`))}` : ''} d="${d}"/>`).join('');
+    return `${muscles}<path class="light" fill="url(#${key}-light)" d="${d}"/>`;
+  };
+  const lines = LINES[side].map((points) => {
+    const onArm = points[points.length - 1] === true;
+    return both(fit(points.filter(Array.isArray), onArm), straight);
+  }).join('');
+  const inTorso = clip(torso);
+  const inArm = clip(arm);
+  const parts = `<g ${inTorso}>${(side === 'back' ? BACK : FRONT).map(draw(false)).join('')}<path class="edge" filter="url(#${key}-blur)" d="${torso}"/></g>
+    <g ${inArm}>${ARMS[side].map(draw(true)).join('')}<path class="edge" filter="url(#${key}-blur)" d="${arm}"/></g>`;
   return `<svg class="body" viewBox="-100 0 200 428" ${mini ? 'aria-hidden="true"' : `role="group" aria-label="${sex === 'f' ? 'Vrouw' : 'Man'}, ${side === 'back' ? 'achterkant' : 'voorkant'}"`}>
-    ${long}<path class="skin" d="${both(fit(ARM))}"/><path class="skin" d="${whole(fit(TORSO))}"/><path class="skin" d="${whole(HEAD)}"/>
-    ${(side === 'back' ? BACK : FRONT).map(([id, points]) => `<path class="part${selected && regionOf(id) === regionOf(selected) ? ' near' : ''}"${mini ? '' : ` data-act="muscle" data-id="${id}" data-region="${regionOf(id)}" role="button" tabindex="0" aria-label="${MUSCLES[id][0]}" aria-pressed="${id === selected}"`} d="${both(fit(points))}"/>`).join('')}
-    ${folds}${hair}</svg>`;
+    <defs>${clips.join('')}<filter id="${key}-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+      <linearGradient id="${key}-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>
+    <path class="skin" d="${arm}"/><path class="skin" d="${torso}"/>
+    ${parts}<path class="skin" d="${both(EAR)}"/><path class="skin" d="${whole(HEAD)}"/><path class="fold" d="${lines}"/></svg>`;
 }

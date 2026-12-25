@@ -15,6 +15,8 @@
   --pic: #ffffff;
   --frame: #a3a3a3;
   --pad: #6f6f6f;
+  --skin: #e9e6e3;
+  --muscle: #a39c98;
   --din: "DIN Alternate", Bahnschrift, -apple-system, "Segoe UI", sans-serif;
 }
 :root[data-theme="dark"] {
@@ -33,6 +35,8 @@
   --pic: #3a3a40;
   --frame: #8c8c94;
   --pad: #b4b4bb;
+  --skin: #45454c;
+  --muscle: #a5a5ae;
 }
 
 * { box-sizing: border-box; }
@@ -291,15 +295,15 @@ dialog .sex label { flex: 1; margin: 0; }
 
 /* Spieren */
 .body { display: block; height: min(56vh, 460px); max-width: 100%; margin: 14px auto; }
-.body path { stroke: var(--bg); stroke-width: 1.2; stroke-linejoin: round; }
-.body .skin { fill: var(--key); stroke: var(--frame); }
-.body .hair { fill: #86644c; stroke: none; }
-.body .part { outline: 0; fill: var(--pad); cursor: pointer; transition: fill .15s; }
-.body .near { fill: #b98486; }
-.body .part[aria-pressed="true"] { fill: #e5484d; }
+.body path { stroke-linejoin: round; stroke-linecap: round; }
+.body .skin { fill: var(--skin); stroke: var(--frame); stroke-width: 1.4; }
+.body .part { outline: 0; fill: var(--muscle); stroke: var(--skin); stroke-width: 1.5; cursor: pointer; }
+.body .near { fill: #d79a98; }
+.body .on { fill: #e5484d; }
 .keys .body .part:focus-visible { outline: 0; stroke: var(--green); stroke-width: 3; }
-.body .fold { fill: none; pointer-events: none; }
-.parts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.body .light, .body .edge, .body .fold { pointer-events: none; }
+.body .edge { fill: none; stroke: #000; stroke-width: 5; opacity: .35; }
+.body .fold { fill: none; stroke: var(--skin); stroke-width: 1.3; }.parts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 .parts button { min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--card); font-weight: 600; font-size: 15px; }
 .parts [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 #muscle h3 { margin: 14px 0 8px; font-size: 16px; font-weight: 600; color: var(--muted); }
