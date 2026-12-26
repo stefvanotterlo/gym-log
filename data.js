@@ -120,6 +120,11 @@ export function clean(raw) {
   // swaps: eenmalige ruil per datum, { 'jjjj-mm-dd': schema-id }, leeg = rustdag
   const swaps = Object.fromEntries(Object.entries(raw.swaps || {})
     .filter(([k, id]) => /^\d{4}-\d\d-\d\d$/.test(k) && (id === '' || routines.some((r) => r.id === id))));
+  // subs: een andere oefening voor één dag, { 'jjjj-mm-dd': { apparaat: vervanger } }. Oude dagen zijn niet meer nodig.
+  const since = dayKey(Date.now() - 14 * 864e5);
+  const subs = Object.fromEntries(Object.entries(raw.subs || {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && k >= since && v)
+    .map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([a, b]) => ids.has(a) && ids.has(b) && a !== b))])
+    .filter(([, v]) => Object.keys(v).length));
   // doneDays: dagen waarop het hele schema is gedaan. Voor deze versie telde elke eerdere trainingsdag mee.
   const trained = new Set(sets.map((x) => dayKey(x.ts)));
   const doneDays = (Array.isArray(raw.doneDays) ? [...new Set(raw.doneDays)] : [...trained].filter((k) => k < dayKey(Date.now())))
@@ -143,10 +148,16 @@ export function clean(raw) {
     period: Object.hasOwn(PERIODS, f.period) ? f.period : 'day',
     taste: Object.fromEntries(Object.entries(f.taste || {}).filter(([id, v]) => Object.hasOwn(FOODS, id) && (v === 1 || v === -1))),
     menu: f.menu ? Object.fromEntries(Object.keys(MEALS).map((m) => [m, isRecipe(m, f.menu[m]) ? f.menu[m] : ''])) : null,
+    // Boodschappen: voor hoeveel dagen, wat je al hebt, en bij welk menu die vinkjes horen
+    shop: {
+      days: Number.isInteger(f.shop?.days) ? between(f.shop.days, 1, 7, 1) : 1,
+      got: Array.isArray(f.shop?.got) ? f.shop.got.filter((id) => Object.hasOwn(FOODS, id)) : [],
+      menu: typeof f.shop?.menu === 'string' ? f.shop.menu : '',
+    },
   };
   const s = raw.settings || {};
   return {
-    machines, sets, routines, weights, plan, swaps, doneDays, body, food,
+    machines, sets, routines, weights, plan, swaps, subs, doneDays, body, food,
     settings: {
       rest: RESTS.includes(s.rest) ? s.rest : SETTINGS.rest,
       sound: typeof s.sound === 'boolean' ? s.sound : SETTINGS.sound,
@@ -199,9 +210,18 @@ export function plannedDays(start) {
   return n;
 }
 
+// De oefeningen van die dag, met vervangers. instead is de oefening die eigenlijk in het schema staat.
+export function itemsOn(key) {
+  const items = routineOn(key)?.items || [];
+  return items.map((i) => {
+    const to = db.subs[key]?.[i.machineId];
+    return to && machineById(to) && !items.some((x) => x.machineId === to) ? { machineId: to, instead: i.machineId } : i;
+  });
+}
+
 // Hoeveel oefeningen van het schema van die dag gedaan zijn.
 export function dayProgress(key) {
-  const items = routineOn(key)?.items || [];
+  const items = itemsOn(key);
   return { ready: items.filter((i) => setsOn(i.machineId, key).length).length, total: items.length };
 }
 

@@ -1,9 +1,9 @@
 // Maakt de app offline bruikbaar. Verhoog VERSION bij elke wijziging:
 // dan wordt de hele app in één keer vernieuwd en lopen bestanden nooit door elkaar.
-const VERSION = 24;
+const VERSION = 25;
 const CACHE = `gym-log-v${VERSION}`;
 const FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'data.js', 'advice.js', 'recipes.js', 'charts.js', 'timer.js', 'art.js', 'body.js','manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'data.js', 'advice.js', 'recipes.js', 'charts.js', 'timer.js', 'art.js', 'body.js', 'coach.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

@@ -2,14 +2,15 @@ import {
   db, save, replaceDb, clean, uid, titleCase, libraryMachine, GROUPS, GROUP_LABEL, LIBRARY, RESTS, THEMES,
   machineById, routineById, setsOf, setsOn, dayKey, dayDate, addDays, monday, byDay,
   volume, topKg, oneRm, bestSet, streak, recentRecords, suggestedKg,
-  plannedOn, routineOn, plannedDays, dayProgress, syncDay, pruneDays,
+  plannedOn, routineOn, itemsOn, plannedDays, dayProgress, syncDay, pruneDays,
 } from './data.js';
 import { chart, esc, num } from './charts.js';
 import { startRest, addRest, stopRest } from './timer.js';
 import { art, shrinkPhoto } from './art.js';
 import { MUSCLES, REGIONS, regionOf, musclesOn, drawBody } from './body.js';
+import { howTo, alternatives, AIMS, LEVELS as SKILLS, MAX_DAYS, amountFor, makeWeek } from './coach.js';
 import { MIN_WEEKS, MAX_WEEKS, GOALS, ACTIVITY, bmiInfo, defaultTarget, makePlan } from './advice.js';
-import { DIETS, FOODS, FOOD_GROUPS, MEALS, PERIODS, dayBudget, minimum, inventDay, inventOne, repairDay, cook, amount, sites } from './recipes.js';
+import { DIETS, FOODS, FOOD_GROUPS, MEALS, PERIODS, dayBudget, minimum, inventDay, inventOne, repairDay, cook, amount, sites, groceries, shopAmount } from './recipes.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const app = $('#app');
@@ -32,6 +33,7 @@ const ICONS = {
   advice: '<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M7.500 12a4.500 4.500 0 0 1 9 0zM12 12l1.500-2.500"/>',
   food: '<path d="M12 7c-2-2.500-7-1.500-7 4 0 5 3.500 9 5.500 9 .8 0 1-.5 1.500-.5s.7.5 1.500.5c2 0 5.500-4 5.500-9 0-5.500-5-6.500-7-4zM12 7c0-2 1-3.500 3-4"/>',
   muscles: '<circle cx="12" cy="4.500" r="2"/><path d="M5 10l4-1.500h6l4 1.500M9 8.500l.5 6-1 6.500M15 8.500l-.5 6 1 6.500M9.500 14.500h5"/>',
+  basket: '<path d="M4 9h16l-1.500 10.500h-13zM8 9l3-5M16 9l-3-5M9.500 13v3M14.500 13v3"/>',
   clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9.500 2h5"/>',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -186,22 +188,25 @@ function weekStrip() {
   </section>`;
 }
 
-function trainRow(m) {
+// instead: de oefening uit het schema waar deze vandaag voor in de plaats komt
+function trainRow(m, instead) {
   const sets = setsOn(m.id, day);
   const isDone = sets.length > 0;
   return `<li class="row train${isDone ? ' done' : ''}">
     ${picture(m)}
     <button class="grow cover" data-act="toggle" data-id="${esc(m.id)}" aria-pressed="${isDone}">
-      <b>${esc(m.name)}</b><span class="figure">${isDone ? summary(sets) : `${m.sets} × ${m.reps} · ${num(m.kg)} kg`}</span></button>
+      <b>${esc(m.name)}${instead?.name ? ` <s aria-label="in plaats van ${esc(instead.name)}">${esc(instead.name)}</s>` : ''}</b><span class="figure">${isDone ? summary(sets) : `${m.sets} × ${m.reps} · ${num(m.kg)} kg`}</span></button>
     <button class="pencil" data-act="edit-machine" data-id="${esc(m.id)}" aria-label="${esc(m.name)} bewerken">${icon('edit')}</button>
     ${checkMark(isDone)}</li>`;
 }
 
 // Per spiergroep onder elkaar. De volgorde van het schema bepaalt welke groep eerst komt.
-function groupedList(machines) {
+function groupedList(items) {
+  const machines = items.map((i) => machineById(i.machineId));
+  const instead = new Map(items.filter((i) => i.instead).map((i) => [i.machineId, machineById(i.instead)]));
   const groups = [...new Set(machines.map((m) => m.group))];
   return groups.map((g) => `<section class="muscle"><h2>${GROUP_LABEL[g]}</h2>
-    <ul class="list">${machines.filter((m) => m.group === g).map(trainRow).join('')}</ul></section>`).join('');
+    <ul class="list">${machines.filter((m) => m.group === g).map((m) => trainRow(m, instead.get(m.id))).join('')}</ul></section>`).join('');
 }
 
 function viewTraining() {
@@ -210,13 +215,13 @@ function viewTraining() {
   const routine = routineOn(day);
   const original = plannedOn(day);
   const { ready, total } = dayProgress(day);
-  const planned = new Set(routine ? routine.items.map((i) => i.machineId) : []);
+  const planned = new Set(itemsOn(day).map((i) => i.machineId));
   const extra = db.machines.filter((m) => !planned.has(m.id) && setsOn(m.id, day).length);
   const { rest } = db.settings;
   let list;
   if (!routine) list = '<p class="card muted">Rustdag. Wil je toch trainen? Kies een schema met het ruilknopje.</p>';
   else if (!total) list = '<p class="card muted">Dit schema is nog leeg. Voeg er eerst apparaten aan toe.</p>';
-  else list = groupedList(routine.items.map((i) => machineById(i.machineId)));
+  else list = groupedList(itemsOn(day));
 
   app.innerHTML = `${head(`${day === dayKey(Date.now()) ? 'Vandaag' : WEEKDAYS[weekday]} <small>${date.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}</small>`)}
     ${weekStrip()}
@@ -229,7 +234,7 @@ function viewTraining() {
       ${rest ? `<button class="small" data-act="rest">${icon('clock')}Rust ${rest} s</button>` : ''}</div></div>` : ''}
     ${total ? `<div class="progress" aria-hidden="true"><i style="width:${(ready / total) * 100}%"></i></div>` : ''}
     ${list}
-    ${extra.length ? `<h2 class="section">Extra gedaan</h2><ul class="list">${extra.map(trainRow).join('')}</ul>` : ''}
+    ${extra.length ? `<h2 class="section">Extra gedaan</h2><ul class="list">${extra.map((m) => trainRow(m)).join('')}</ul>` : ''}
     ${routine ? `<a class="btn top" href="${link('r', routine.id)}">Schema aanpassen</a>` : ''}
     <a class="btn top" href="#/machines">Alle apparaten</a>`;
 }
@@ -240,7 +245,7 @@ function machineListHtml() {
   if (!found.length) return `<p class="card muted">${q ? 'Geen apparaat gevonden.' : 'Nog geen apparaten.'} Tik op Toevoegen.</p>`;
   return GROUPS.map((group) => {
     const items = found.filter((m) => m.group === group).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-    return items.length ? `<h2 class="section">${GROUP_LABEL[group]}</h2><ul class="list">${items.map(trainRow).join('')}</ul>` : '';
+    return items.length ? `<h2 class="section">${GROUP_LABEL[group]}</h2><ul class="list">${items.map((m) => trainRow(m)).join('')}</ul>` : '';
   }).join('');
 }
 
@@ -322,6 +327,12 @@ function machineCharts(days) {
     })}`;
 }
 
+function howHtml(name) {
+  const how = howTo(name);
+  return how ? `<section class="card"><h2>Zo doe je het</h2><ol class="steps">${how.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <h2 class="top-gap">Let op</h2><ul class="care">${how.care.map((s) => `<li>${s}</li>`).join('')}<li>Doet het pijn? Stop dan en neem minder gewicht.</li></ul></section>` : '';
+}
+
 function viewMachine(m) {
   const sets = setsOf(m.id);
   const days = byDay(sets);
@@ -333,6 +344,7 @@ function viewMachine(m) {
   app.innerHTML = `${subhead(`<button class="small" data-act="edit-machine" data-id="${esc(m.id)}">${icon('edit')}Bewerk</button>`)}
     <div class="title">${picture(m)}<div><h1>${esc(m.name)}</h1><p class="muted">${GROUP_LABEL[m.group]}${m.note ? `, ${esc(m.note)}` : ''}</p></div></div>
     ${best ? `<div class="tiles">${tile(`${num(best.kg)} kg`, `zwaarst, ${best.reps} reps`)}${tile(`${num(Math.max(...sets.map(oneRm)), 1)} kg`, 'geschat 1RM')}${tile(days.length, days.length === 1 ? 'training' : 'trainingen')}</div>` : ''}
+    ${howHtml(m.name)}
     ${machineCharts(days)}
     <button class="btn" data-act="extra-set" data-id="${esc(m.id)}">Losse set van vandaag toevoegen</button>
     ${shown.map((d) => `<h2 class="section">${dayLabel(d.key)}</h2><ul class="list">${d.sets.map(setRow).join('')}</ul>`).join('')}
@@ -346,7 +358,66 @@ function viewRoutines() {
     + (db.routines.length ? `<ul class="list">${db.routines.map((r) => `<li><a class="row" href="${link('r', r.id)}">
       <span class="grow"><b>${esc(r.name)}</b><span class="muted">${r.items.map((i) => esc(machineById(i.machineId).name)).join(', ') || 'Nog leeg'}</span></span>${icon('next')}</a></li>`).join('')}</ul>`
       : '<p class="card muted">Een schema is een vaste lijst apparaten voor één training. Daarna kies je hierboven op welke dag je het doet.</p>')
-    + '<button class="btn primary top" data-act="new-routine">Nieuw schema</button>';
+    + '<a class="btn primary top" href="#/maker">Schema laten maken</a><button class="btn" data-act="new-routine">Zelf een schema maken</button>';
+}
+
+/* ---------- Schema laten maken ---------- */
+
+let maker = null; // { aim, level, days, change, week }: je keuzes en het voorstel
+function startMaker() {
+  const days = db.plan.flatMap((id, i) => (routineById(id) ? [i] : [])).slice(0, MAX_DAYS);
+  maker = { aim: { lose: 'fit' }[db.body.goal] || 'muscle', level: 'start', days: days.length ? days : [0, 2, 4], change: true };
+  maker.week = makeWeek(maker);
+}
+// Onder de 18 geen zware sets met weinig reps.
+const makerAmount = (name) => amountFor(name, maker.aim, maker.aim === 'strength' && db.body.age && db.body.age < 18 ? 'start' : maker.level);
+
+function viewMaker() {
+  if (!maker) startMaker();
+  const choice = (key, options, label) => `<div class="segmented" role="group" aria-label="${label}">${Object.entries(options).map(([k, text]) =>
+    `<button data-act="maker" data-k="${key}" data-v="${k}" aria-pressed="${maker[key] === k}">${text}</button>`).join('')}</div>`;
+  const { routines, plan } = maker.week;
+  app.innerHTML = `${subhead()}<h1>Schema laten maken</h1>
+    <section class="card"><h2>Wat wil je?</h2>${choice('aim', AIMS, 'Doel')}
+      <h2 class="top-gap">Hoeveel ervaring heb je?</h2>${choice('level', SKILLS, 'Ervaring')}
+      <h2 class="top-gap">Op welke dagen train je?</h2>
+      <div class="week-pick" role="group" aria-label="Trainingsdagen">${WEEKDAYS.map((name, i) => `<button data-act="maker-day" data-i="${i}" aria-pressed="${maker.days.includes(i)}" aria-label="${name}">${name.slice(0, 2)}</button>`).join('')}</div>
+      <p class="muted why">${plural(maker.days.length, 'dag', 'dagen')} per week. ${maker.days.length > 4 && maker.level === 'start' ? 'Voor een beginner is 2 tot 4 dagen genoeg.' : 'Je kunt 1 tot 6 dagen kiezen.'}</p></section>
+    <h2 class="section">Jouw week</h2>
+    ${routines.map((r, n) => `<section class="proposal"><h2>${r.name}</h2><p class="muted">${WEEKDAYS.filter((_, i) => plan[i] === n).join(' en ')}</p>
+      <ul class="list">${r.items.map((name, i) => { const a = makerAmount(name); return `<li class="row">${picture(db.machines.find((m) => m.name === name) || { name })}
+        <span class="grow"><b>${esc(name)}</b><span class="muted">${a.sets} × ${a.reps}</span></span>
+        ${alternatives(name).length ? `<button class="pencil" data-act="maker-other" data-r="${n}" data-i="${i}" aria-label="${esc(name)} vervangen door een andere oefening">${icon('swap')}</button>` : ''}</li>`; }).join('')}</ul></section>`).join('')}
+    <label class="check card"><input type="checkbox" id="maker-change"${maker.change ? ' checked' : ''}><span>Pas sets en reps ook aan bij apparaten die ik al heb. Mijn gewichten blijven staan.</span></label>
+    <button class="btn primary" data-act="maker-save">Zet in mijn app</button>
+    <p class="muted top-gap">Begin licht: kies een gewicht waarbij je na de laatste herhaling nog 2 of 3 keer had gekund. Heb je een blessure of klacht, vraag dan eerst advies aan je huisarts of fysiotherapeut.</p>`;
+}
+
+async function saveMaker() {
+  if (!(await ask('Dit schema gebruiken?', "Je weekplanning wordt vervangen. Je oude schema's blijven bewaard bij Mijn schema's.", 'Gebruiken'))) return;
+  const today = dayKey(Date.now());
+  const now = routineOn(today);
+  const added = maker.week.routines.map((r) => {
+    let name = r.name;
+    for (let n = 2; db.routines.some((x) => x.name === name); n++) name = `${r.name} ${n}`;
+    const items = r.items.map((title) => {
+      let m = db.machines.find((x) => x.name.toLowerCase() === title.toLowerCase());
+      const isNew = !m;
+      if (isNew) db.machines.push(m = libraryMachine(LIBRARY.find(([l]) => l === title)));
+      if (isNew || maker.change) Object.assign(m, makerAmount(title));
+      return { machineId: m.id };
+    });
+    const routine = { id: uid(), name, items };
+    db.routines.push(routine);
+    return routine;
+  });
+  // Ruilen van vandaag en later horen bij de oude week. Ben je vandaag al begonnen, dan blijft vandaag zoals het was.
+  for (const key of Object.keys(db.swaps)) if (key >= today) delete db.swaps[key];
+  db.plan = maker.week.plan.map((n) => (n < 0 ? '' : added[n].id));
+  if (now && itemsOn(today) && now.items.some((i) => setsOn(db.subs[today]?.[i.machineId] || i.machineId, today).length)) db.swaps[today] = now.id;
+  maker = null;
+  store('Je nieuwe schema staat klaar');
+  location.replace('#/routines');
 }
 
 function viewRoutine(r) {
@@ -592,6 +663,7 @@ function menuHtml(goal) {
   const sum = (k) => found.reduce((n, r) => n + r[k], 0);
   return `<h2 class="section">Jouw dagmenu</h2>
     <div class="tiles">${tile(num(Math.round(sum('kcal') / 10) * 10, 0), `van ${num(goal.kcal, 0)} kcal`)}${tile(`${num(sum('protein'), 0)} g`, `eiwit, doel ${num(goal.protein, 0)} g`)}${tile(euro(sum('price') * days), `${per}, van ${euro(food.budget)}`)}</div>
+    ${found.length ? `<a class="btn lead" href="#/shop">${icon('basket')}Boodschappenlijst</a>` : ''}
     ${made.map(([meal, r]) => `<section class="meal"><div class="split"><h2>${MEALS[meal][0]}</h2>
       ${r ? `<button class="small" data-act="other-meal" data-meal="${meal}" aria-label="Ander recept voor ${MEALS[meal][0].toLowerCase()}">${icon('swap')}Ander</button>` : ''}</div>
       ${r ? `<a class="row card-row" href="#/recipe/${meal}"><span class="grow"><b>${esc(r.title)}</b>
@@ -668,6 +740,40 @@ function viewRecipe(meal) {
     <h2 class="section">Meer zulke recepten</h2>
     <ul class="list">${sites(r.search).map(([name, url]) => `<li><a class="row slim" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="grow"><b>${name}</b></span>${icon('next')}</a></li>`).join('')}</ul>
     <p class="muted top-gap">Deze sites openen buiten de app en hebben internet nodig. De recepten daar zijn niet op jouw kcal gemaakt.</p>`;
+}
+
+// Alles uit je dagmenu in één lijst. De vinkjes horen bij dit menu: een ander menu begint weer leeg.
+function shopping() {
+  const goal = foodGoal();
+  const { food } = db;
+  if (goal.why || !food.menu || !food.budget) return null;
+  checkMenu(goal);
+  const recipes = Object.keys(MEALS).map((meal) => food.menu[meal] && cook(meal, food.menu[meal], food, goal.kcal)).filter(Boolean);
+  if (!recipes.length) return null;
+  const menu = Object.values(food.menu).join(' ');
+  if (food.shop.menu !== menu) Object.assign(food.shop, { menu, got: [] });
+  return { recipes, items: groceries(recipes, food.shop.days) };
+}
+function viewShop() {
+  const list = shopping();
+  if (!list) { location.replace('#/food'); return; }
+  const { days, got } = db.food.shop;
+  const left = list.items.filter((i) => !got.includes(i.id));
+  const spices = [...new Set(list.recipes.flatMap((r) => (r.also ? r.also.split(/, | en /) : [])))];
+  const row = (i) => `<li><button class="row slim shop${got.includes(i.id) ? ' got' : ''}" data-act="got" data-id="${i.id}" aria-pressed="${got.includes(i.id)}">
+    <span class="grow"><b>${esc(FOODS[i.id].name)}</b><span class="muted">${shopAmount(i)}${FOODS[i.id].note ? `, ${FOODS[i.id].note}` : ''}</span></span>${checkMark(got.includes(i.id))}</button></li>`;
+  app.innerHTML = `${subhead(got.length ? `<button class="small" data-act="got-none">${icon('reset')}Vinkjes weg</button>` : '')}
+    <h1>Boodschappenlijst <small>Voor je dagmenu, 1 persoon</small></h1>
+    <section class="card"><h2>Voor hoeveel dagen?</h2><div class="segmented" role="group" aria-label="Aantal dagen">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
+      `<button data-act="shop-days" data-n="${n}" aria-pressed="${n === days}">${n}</button>`).join('')}</div>
+      ${days > 1 ? '<p class="muted">Je eet dan elke dag hetzelfde menu. Vries vers vlees en verse vis in als je die later eet.</p>' : ''}</section>
+    <p class="shop-left" aria-live="polite">${left.length ? `<b>Nog ${left.length} van ${list.items.length}</b>, ongeveer ${euro(left.reduce((n, i) => n + i.price, 0))}` : '<b>Je hebt alles</b>'}</p>
+    ${Object.entries(FOOD_GROUPS).map(([g, label]) => {
+      const items = list.items.filter((i) => FOODS[i.id].group === g);
+      return items.length ? `<h2 class="section">${label}</h2><ul class="list">${items.map(row).join('')}</ul>` : '';
+    }).join('')}
+    ${spices.length ? `<section class="card"><h2>Heb je dit nog in huis?</h2><p class="muted">${esc(spices.join(', '))}</p></section>` : ''}
+    <p class="muted top-gap">Je koopt meestal hele pakken, dus aan de kassa betaal je vaak meer dan deze schatting.</p>`;
 }
 
 function viewLog() {
@@ -760,7 +866,7 @@ function viewSettings() {
       <button class="btn" data-act="import">Back-up terugzetten</button></section>`;
 }
 
-const TAB_OF = { settings: 'settings', ...Object.fromEntries(['dashboard', 'routines', 'r', 'progress', 'log', 'day', 'm', 'advice', 'food', 'taste', 'recipe', 'muscles'].map((p) => [p, 'dashboard'])) };
+const TAB_OF = { settings: 'settings', ...Object.fromEntries(['dashboard', 'routines', 'r', 'progress', 'log', 'day', 'm', 'advice', 'food', 'taste', 'recipe', 'muscles', 'maker', 'shop'].map((p) => [p, 'dashboard'])) };
 
 function render() {
   const [, page = '', rawId = ''] = location.hash.split('/');
@@ -771,7 +877,7 @@ function render() {
   const routine = page === 'r' && routineById(id);
   if ((page === 'm' && !machine) || (page === 'r' && !routine)) { location.replace('#/'); return; }
   const views = {
-    dashboard: viewDashboard, machines: viewMachines, library: viewLibrary, routines: viewRoutines, progress: viewProgress, log: viewLog, advice: viewAdvice, food: viewFood, taste: viewTaste, muscles: viewMuscles, settings: viewSettings,
+    dashboard: viewDashboard, machines: viewMachines, library: viewLibrary, routines: viewRoutines, progress: viewProgress, log: viewLog, advice: viewAdvice, food: viewFood, taste: viewTaste, muscles: viewMuscles, maker: viewMaker, shop: viewShop, settings: viewSettings,
     m: () => viewMachine(machine), r: () => viewRoutine(routine), day: () => viewDay(id), recipe: () => viewRecipe(id),
   };
   (views[page] || viewTraining)();
@@ -830,7 +936,8 @@ function machineDialog(m) {
     ${field('sets', v.sets)}${field('reps', v.reps)}
     <p class="error" role="alert"></p>
     <button class="btn primary">Opslaan</button>
-    ${m ? `<a class="btn" href="${link('m', m.id)}">Voortgang bekijken</a>` : ''}
+    ${m ? busyHtml(m) : ''}
+    ${m ? `<a class="btn" href="${link('m', m.id)}">${howTo(m.name) ? 'Uitleg en voortgang' : 'Voortgang bekijken'}</a>` : ''}
     <details><summary>Meer</summary>
       ${m ? '<label>Naam<input name="name" maxlength="60" autocomplete="off"></label>' : ''}
       <label>Spiergroep<select name="group">${GROUPS.map((g) => `<option value="${g}"${v.group === g ? ' selected' : ''}>${GROUP_LABEL[g]}</option>`).join('')}</select></label>
@@ -886,6 +993,30 @@ function showPhoto() {
   if (!box) return;
   box.innerHTML = picture({ name: $('[name="name"]', dialog).value.trim(), photo: photoDraft });
   $('[data-act="photo-clear"]', dialog).hidden = !photoDraft;
+}
+
+// Apparaat bezet: voor één dag een andere oefening voor dezelfde spier. Kan alleen als hij nog niet is afgevinkt.
+const onTraining = () => !location.hash.split('/')[1];
+function busyHtml(m) {
+  const item = onTraining() && !setsOn(m.id, day).length && itemsOn(day).find((i) => i.machineId === m.id);
+  if (!item) return '';
+  return `<button type="button" class="btn" data-act="busy" data-id="${esc(m.id)}">Apparaat bezet? Kies een andere</button>
+    ${item.instead ? `<button type="button" class="btn" data-act="sub-back" data-id="${esc(item.instead)}">Terug naar ${esc(machineById(item.instead).name)}</button>` : ''}`;
+}
+function busyDialog(id) {
+  const now = itemsOn(day).find((i) => i.machineId === id);
+  const original = machineById(now.instead || id);
+  const taken = new Set([...itemsOn(day).map((i) => i.machineId), ...routineOn(day).items.map((i) => i.machineId)]);
+  const own = (name) => db.machines.find((m) => m.name.toLowerCase() === name.toLowerCase());
+  // Eerst wat er het meest op lijkt, daarna je eigen apparaten voor dezelfde spiergroep.
+  const names = alternatives(original.name);
+  const extra = db.machines.filter((m) => m.group === original.group && !names.includes(m.name) && (!names.length || !howTo(m.name))).map((m) => m.name);
+  const options = [...names, ...extra].map((name) => ({ name, m: own(name) })).filter(({ m }) => !m || !taken.has(m.id)).slice(0, 6);
+  dialog.close();
+  openDialog(`${dialogHead('Andere oefening', 'close', 'Annuleren')}<p class="muted">In plaats van ${esc(original.name)}, alleen ${day === dayKey(Date.now()) ? 'vandaag' : 'op deze dag'}. Je schema verandert niet.</p>
+    ${options.length ? `<ul class="list top">${options.map(({ name, m }) => `<li><button type="button" class="row" data-act="sub-to" data-id="${esc(original.id)}" data-name="${esc(name)}">${picture(m || { name })}
+      <span class="grow"><b>${esc(name)}</b><span class="muted">${m ? `${m.sets} × ${m.reps} · ${num(m.kg)} kg` : 'Komt nieuw in je app'}</span></span>${icon('next')}</button></li>`).join('')}</ul>`
+      : '<p class="card muted">Er is geen andere oefening die hier genoeg op lijkt. Doe eerst iets anders uit je schema en probeer het daarna nog eens.</p>'}`, () => {});
 }
 
 function setDialog(s) {
@@ -1143,6 +1274,45 @@ const actions = {
     toast(location.hash === '#/taste' && added ? `${name} is weg, ${added.name} is nieuw` : `${name} komt niet meer in je recepten`);
   },
   undislike: ({ id }) => { delete db.food.taste[id]; newest = ''; refresh(); },
+  busy: ({ id }) => busyDialog(id),
+  'sub-to': ({ id, name }) => {
+    let m = db.machines.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!m) db.machines.push(m = libraryMachine(LIBRARY.find(([l]) => l === name)));
+    db.subs[day] = { ...db.subs[day], [id]: m.id };
+    syncDay(day);
+    done(`${m.name} in plaats van ${machineById(id).name}`);
+  },
+  'sub-back': ({ id }) => {
+    delete db.subs[day][id];
+    syncDay(day);
+    done(`${machineById(id).name} staat er weer`);
+  },
+  maker: ({ k, v }) => { maker[k] = v; maker.week = makeWeek(maker); refresh(); },
+  'maker-day': ({ i }) => {
+    const n = Number(i);
+    const has = maker.days.includes(n);
+    if (has && maker.days.length === 1) { toast('Kies minstens 1 dag'); return; }
+    if (!has && maker.days.length === MAX_DAYS) { toast('Houd minstens 1 rustdag per week'); return; }
+    maker.days = (has ? maker.days.filter((d) => d !== n) : [...maker.days, n]).sort();
+    maker.week = makeWeek(maker);
+    refresh();
+  },
+  'maker-other': ({ r, i }) => { // de volgende die erop lijkt; na de laatste begint het weer bij de eerste
+    const { items } = maker.week.routines[r];
+    const family = [items[i], ...alternatives(items[i])];
+    const order = LIBRARY.map(([name]) => name).filter((name) => family.includes(name) && (name === items[i] || !items.includes(name)));
+    if (order.length < 2) { toast('Andere oefeningen staan al in deze training'); return; }
+    items[i] = order[(order.indexOf(items[i]) + 1) % order.length];
+    refresh();
+  },
+  'maker-save': saveMaker,
+  got: ({ id }) => {
+    const { shop } = db.food;
+    shop.got = shop.got.includes(id) ? shop.got.filter((x) => x !== id) : [...shop.got, id];
+    refresh();
+  },
+  'got-none': () => { db.food.shop.got = []; refresh(); },
+  'shop-days': ({ n }) => { Object.assign(db.food.shop, { days: Number(n), got: [] }); refresh(); },
   sex: ({ v }) => { db.body.sex = v; refresh(); },
   side: ({ k }) => {
     side = k;
@@ -1192,6 +1362,7 @@ const actions = {
     db.machines = db.machines.filter((x) => x !== m);
     db.sets = db.sets.filter((s) => s.machineId !== id);
     db.routines.forEach((r) => { r.items = r.items.filter((i) => i.machineId !== id); });
+    for (const day of Object.values(db.subs)) for (const [from, to] of Object.entries(day)) if (from === id || to === id) delete day[from];
     done();
   },
   'extra-set': ({ id }) => { addSets(machineById(id), 1); done('Set toegevoegd'); },
@@ -1378,6 +1549,7 @@ app.addEventListener('input', (e) => {
 
 });
 app.addEventListener('change', (e) => {
+  if (e.target.id === 'maker-change') { maker.change = e.target.checked; return; }
   if (e.target.dataset.food === 'diet') { db.food.diet = e.target.value; refresh(); return; }
   if (!e.target.dataset.plan) return;
   db.plan[Number(e.target.dataset.plan)] = e.target.value;

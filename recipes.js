@@ -294,6 +294,20 @@ export function amount({ id, grams }) {
   return `${grams} ${['melk', 'sojadrink', 'kokosmelk'].includes(id) ? 'ml' : 'g'}`;
 }
 
+// Alle ingrediënten van een paar recepten bij elkaar opgeteld, voor een aantal dagen.
+export function groceries(recipes, days) {
+  const grams = {};
+  for (const r of recipes) for (const i of r.items) grams[i.id] = (grams[i.id] || 0) + i.grams * days;
+  return Object.entries(grams).map(([id, g]) => ({ id, grams: g, price: (g * FOODS[id].price) / 100 }));
+}
+export function shopAmount({ id, grams }) {
+  const f = FOODS[id];
+  if (f.piece) { const n = Math.ceil(grams / f.piece); return `${n} ${n === 1 ? f.one : f.many}`; }
+  if (id === 'olie') { const n = Math.ceil(grams / 10); return `${n} ${n === 1 ? 'eetlepel' : 'eetlepels'}`; }
+  const [small, big] = ['melk', 'sojadrink', 'kokosmelk'].includes(id) ? ['ml', 'liter'] : ['g', 'kg'];
+  return grams >= 1000 ? `${(grams / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 2 })} ${big}` : `${grams} ${small}`;
+}
+
 // Alleen de naam van het gerecht gaat mee in de link, nooit je eigen gegevens.
 export const sites = (search) => [
   ['Jumbo', `https://www.jumbo.com/recepten/zoeken?searchTerms=${encodeURIComponent(search)}`],

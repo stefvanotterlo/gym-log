@@ -308,6 +308,23 @@ dialog .sex label { flex: 1; margin: 0; }
 .parts [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 #muscle h3 { margin: 14px 0 8px; font-size: 16px; font-weight: 600; color: var(--muted); }
 
+/* Uitleg, vervangen, schemamaker en boodschappen */
+.care { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 8px; }
+.row b s { font-weight: 400; font-size: 14px; color: var(--muted); text-decoration: line-through 2px #e02424; }
+.week-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+.week-pick button { min-height: 46px; border-radius: 12px; background: var(--key); font-weight: 600; font-size: 15px; }
+.week-pick [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.proposal + .proposal { margin-top: 22px; }
+.proposal .list { margin-top: 8px; }
+.proposal .muted::first-letter { text-transform: uppercase; }
+.check { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.check input { width: 26px; height: 26px; min-height: 0; flex: none; margin: 0; accent-color: var(--green); }
+.btn.lead .icon { width: 22px; height: 22px; margin-right: 8px; }
+.shop-left { margin-top: 18px; }
+.shop { padding: 10px 14px 10px 16px; }
+.shop.got { background: var(--done); }
+.shop.got b { font-weight: 400; text-decoration: line-through; }
+
 /* Vast onderin */
 .tabs {
   position: fixed; inset: auto 0 0; z-index: 2; display: flex; justify-content: center;
