@@ -855,7 +855,7 @@ function viewSettings() {
   const choice = (name, options) => `<div class="segmented" role="group" aria-label="${name}">${options.map(([value, label]) =>
     `<button data-act="setting" data-k="${name}" data-v="${value}" aria-pressed="${String(s[name]) === String(value)}">${label}</button>`).join('')}</div>`;
   app.innerHTML = `<header class="head"><h1>Instellingen</h1></header>
-    <section class="card"><h2>Thema</h2>${choice('theme', THEMES.map((t) => [t, { auto: 'Zoals iPhone', light: 'Licht', dark: 'Donker' }[t]]))}</section>
+    <section class="card"><h2>Thema</h2>${choice('theme', THEMES.map((t) => [t, { auto: 'Systeem', light: 'Licht', dark: 'Donker' }[t]]))}</section>
     <section class="card"><h2>Rusttimer</h2>
       ${choice('rest', RESTS.map((r) => [r, r ? `${r} s` : 'Uit']))}
       <p class="muted">Je start de timer bovenaan bij Training. Bij een vergrendeld scherm krijg je geen signaal.</p>
